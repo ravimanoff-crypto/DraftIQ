@@ -1,48 +1,62 @@
 # Development Progress
 
-## Current Phase: Phase 0 — Environment Audit & Repo Scaffold (**Partial / Blocked on Missing System Tools**)
+## Current Phase: Phase 1 — Architecture & Design (No App Code) — **Complete (Awaiting Approval)**
 
 Last updated: `2026-12-26`
 
+> **Note:** Phase 0's local tool-installation gate (`Python 3.12`, `pip`, `PostgreSQL`, `Tesseract OCR`) remains open and must be cleared before Phase 2 coding starts.
+
 ---
 
-### Done
-- Inspected workspace `p:\DraftIQ` (only `.agent/` and `3d-web-dev.skill` existed; both left untouched and excluded via `.gitignore`).
-- Executed OS and toolchain verification commands in Windows PowerShell 5.1:
-  - **Verified:** Windows 11 Home Single Language (`10.0.26300`, Build `26300`, 64-bit), Node.js `v26.15.1`, `npm.cmd` `11.21.3`, Git `2.56.1.windows.2`, `winget` `v1.30.320`.
-  - **Confirmed missing:** Python (`python`/`python3` are Microsoft Store stubs; `py` missing), `pip`/`pip3`, PostgreSQL (`psql`/`pg_isready`/`postgres` and service/dir absent), Tesseract OCR (`tesseract` and default install dir absent).
-- Researched and documented compatibility risks (Python 3.12 vs. 3.13/3.14 for `spaCy`, `thinc`/`blis`/`NumPy 2.x`, `PyTorch`, `Sentence Transformers`, `PyMuPDF`/`pytesseract`, PostgreSQL `psycopg[binary]`, Node 26 vs. Vite/Vitest/`jsdom`, PowerShell `npm.ps1` execution policy).
-- Created clean folder structure with `.gitkeep` placeholders (zero application code written).
-- Created `README.md`, `.gitignore`, `.env.example`, `docs/architecture.md`, `docs/compatibility-and-setup.md`, `docs/design-system.md`, `docs/implementation-plan.md`, and `DEVELOPMENT_PROGRESS.md`.
-- Initialized Git repository and committed Phase 0 scaffold files (see end-of-phase report for commit hash and command output).
+### Done (Phase 1)
+- Created 8 Mermaid diagrams + state machine in `docs/diagrams.md`:
+  1. System architecture
+  2. Frontend architecture
+  3. Backend architecture
+  4. AI/NLP extraction + hybrid matching pipeline
+  5. Authentication sequence (register, login, single-flight refresh, role guard, logout)
+  6. Resume processing sequence + status state machine (`uploaded -> processing -> completed | needs_ocr | failed`)
+  7. Job matching sequence
+  8. PostgreSQL ER diagram (12 normalized tables with constraints, indexes, and privacy notes)
+- Wrote full REST API specification (`/api/v1`) in `docs/api-specification.md` covering health, auth/profile, resumes, skills, jobs, matches/export, learning paths/resources, and admin endpoints.
+- Wrote unified error-handling & privacy logging design in `docs/error-handling.md`.
+- Documented detailed trade-offs & recommendations for **file storage**, **background processing**, and **token storage** in `docs/architecture-tradeoffs.md`.
+- Created `docs/feature-matrix.md` mapping all 18 features (`F-01`–`F-18`) to endpoints, PostgreSQL tables, backend modules, frontend modules, phase, and test targets (zero orphan endpoints or unmapped tables).
+- Updated `docs/implementation-plan.md` to align Phases 0–8 (with Phase 1 = Design).
+- Aligned `.env.example` (`/api/v1`, 15-min access JWT, refresh cookie flags, `STORAGE_BACKEND`, `TASK_RUNNER_MODE`, placeholder S3 keys — no real secrets) and `README.md` doc links.
+- Zero application code written.
 
-### Files Changed / Created
-- `.gitignore`
-- `.env.example`
-- `README.md`
-- `DEVELOPMENT_PROGRESS.md`
-- `docs/architecture.md`
-- `docs/compatibility-and-setup.md`
-- `docs/design-system.md`
-- `docs/implementation-plan.md`
-- `.gitkeep` markers under `backend/` (`alembic/versions`, `app/ai`, `app/core`, `app/models`, `app/routes`, `app/schemas`, `app/services`, `storage`, `tests`) and `frontend/` (`public`, `src/api`, `src/components`, `src/context`, `src/pages`, `src/styles`, `src/test`, `src/utils`).
+### Done Previously (Phase 0 — Partial)
+- Inspected workspace, verified OS (Windows 11 `10.0.26300`), Node `v26.15.1`, `npm.cmd` `11.21.3`, Git `2.56.1.windows.2`, `winget` `v1.30.320`.
+- Documented compatibility risks & Windows setup commands in `docs/compatibility-and-setup.md`.
+- Created folder structure (`.gitkeep`), `.gitignore`, `.env.example`, `README.md`, `docs/`, and initial commit `00e6e40` on `main`.
+
+### Files Changed / Created (Phase 1)
+- `docs/diagrams.md` (new)
+- `docs/api-specification.md` (new)
+- `docs/error-handling.md` (new)
+- `docs/architecture-tradeoffs.md` (new)
+- `docs/feature-matrix.md` (new)
+- `docs/implementation-plan.md` (updated)
+- `.env.example` (updated — config placeholders aligned with `/api/v1` and Phase 1 decisions)
+- `README.md` (updated — status + doc index links)
+- `DEVELOPMENT_PROGRESS.md` (updated)
 
 ### Tests & Verification Results
-- No application tests exist yet (Phase 0 explicitly forbids application code).
-- Environment check command passed (exit code `0`) and reported exact statuses above.
+- No application tests exist yet (Phase 1 is design only, no application code).
+- Structural checks executed: Mermaid fenced-block balance & diagram-type check, internal Markdown link check, zero application code check, and Git commit/status check (see end-of-phase report).
 
-### Known Issues / Open Items (Blockers for Phase 0 Done Gate)
-1. **Python 3.12 + `pip` not installed** — Windows Store alias stub only.
-2. **PostgreSQL not installed** — neither local server/`psql` nor configured managed DB URL exists yet.
-3. **Tesseract OCR not installed** — required for scanned PDF OCR fallback.
-4. **PowerShell blocks `npm.ps1`** — use `npm.cmd` / `npx.cmd` unless the user opts to change `CurrentUser` execution policy.
-5. **Global Git identity (`user.name` / `user.email`) is unset** — Phase 0 commit uses a repo-command-only placeholder author without altering global config.
-6. **Node.js `v26.15.1` is very recent** — monitor for any `jsdom`/Vitest global collisions when pinning frontend packages in Phase 1.
+### Known Issues / Open Items
+1. **Phase 0 blocker still open:** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are not yet installed/verified on this machine.
+2. **PowerShell blocks `npm.ps1`** — use `npm.cmd` / `npx.cmd`.
+3. **Global Git `user.name` / `user.email` unset** — commits use a one-off local placeholder without modifying global config.
+4. **Cross-origin cookies in prod:** Recommended Vercel `/api/*` rewrite proxy to keep refresh cookies same-site (`SameSite=Lax; Secure; HttpOnly`).
+5. **Node.js `v26.15.1` + `jsdom`:** Verify latest compatible Vite/Vitest/`jsdom` versions in Phase 2.
 
-### Remaining Tasks (To Complete Phase 0 Done Gate)
-- [ ] User installs (or approves installing) Python 3.12, PostgreSQL 16/17 (or chooses managed PostgreSQL), and Tesseract OCR.
-- [ ] Re-run verification commands (`py -3.12 --version`, `python --version`, `python -m pip --version`, `node --version`, `npm.cmd --version`, `git --version`, `psql --version`, `tesseract --version`) and record passing output here.
-- [ ] User sets Git `user.name` / `user.email` (optional) before continuing.
+### Remaining Tasks
+- [ ] User reviews and approves Phase 1 design docs (including storage, background job, and token-storage decisions).
+- [ ] Clear Phase 0 missing tool installs (`Python 3.12`, `PostgreSQL`, `Tesseract OCR`) and verify via command.
+- [ ] Approve **Phase 2 — Core Skeleton & Monochrome Design System Shell**.
 
 ### Next Phase
-- **Phase 1 — App Skeleton & Monochrome Design System Shell** (do **not** start until Phase 0 tools are verified and user approves Phase 1).
+- **Phase 2 — Core Skeleton & Monochrome Design System Shell** (do **not** start until Phase 0 tools are installed/verified and user approves).

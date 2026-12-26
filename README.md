@@ -2,7 +2,7 @@
 
 DraftIQ is a full-stack web application that lets a user upload a PDF resume, extract structured information and skills, compare it against job descriptions, inspect an explainable match score, review skill gaps, and follow recommended learning paths.
 
-> **Current status:** **Phase 0 (Foundation & Environment Setup)** — repository scaffold, design spec, compatibility report, and setup guide are in place. **No application code has been written yet.** Several required local tools (`Python`, `pip`, `PostgreSQL`, `Tesseract OCR`) are not yet installed on this machine; see [docs/compatibility-and-setup.md](docs/compatibility-and-setup.md) and [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Current status:** **Phase 1 (Architecture & Design — No Application Code)** is complete and ready for review. Missing Phase 0 local tools (`Python`, `pip`, `PostgreSQL`, `Tesseract OCR`) are still pending installation before coding starts in Phase 2; see [docs/compatibility-and-setup.md](docs/compatibility-and-setup.md) and [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ---
 
@@ -54,9 +54,14 @@ DraftIQ/
 │       ├── test/           # Vitest + React Testing Library setup and specs
 │       └── utils/          # Small pure helpers (formatting, validation)
 ├── docs/
+│   ├── api-specification.md
 │   ├── architecture.md
+│   ├── architecture-tradeoffs.md
 │   ├── compatibility-and-setup.md
 │   ├── design-system.md
+│   ├── diagrams.md
+│   ├── error-handling.md
+│   ├── feature-matrix.md
 │   └── implementation-plan.md
 ├── .env.example            # Template for environment variables (no real secrets)
 ├── .gitignore
@@ -68,10 +73,15 @@ DraftIQ/
 
 ## Documentation Index
 
+- [Architecture Diagrams & ER Diagram](docs/diagrams.md) — system, frontend, backend, AI pipeline, auth, resume processing, job matching, and PostgreSQL ER Mermaid diagrams
+- [REST API Specification](docs/api-specification.md) — `/api/v1` endpoints, auth/roles, request/response payloads, errors
+- [Error-Handling Design](docs/error-handling.md) — unified error envelope, error codes, edge cases, logging redaction, monochrome status rules
+- [Architectural Trade-Offs](docs/architecture-tradeoffs.md) — file storage, background processing, and token storage decisions
+- [Feature Traceability Matrix](docs/feature-matrix.md) — maps every feature to endpoints, tables, backend/frontend modules, and tests
 - [Architecture Overview](docs/architecture.md) — what each folder does and why layers stay separate
 - [Compatibility & Windows Setup Guide](docs/compatibility-and-setup.md) — verified tool audit, Python/ML risks, exact setup commands
 - [Design System Specification](docs/design-system.md) — monochrome tokens, controls, accessibility rules
-- [Implementation Plan](docs/implementation-plan.md) — phased roadmap and working rules
+- [Implementation Plan & Roadmap](docs/implementation-plan.md) — phased roadmap (Phases 0–8) and working rules
 - [Development Progress](DEVELOPMENT_PROGRESS.md) — live status after each phase
 
 ---
@@ -81,7 +91,7 @@ DraftIQ/
 1. Install missing system tools using the exact commands in [docs/compatibility-and-setup.md](docs/compatibility-and-setup.md).
 2. Copy `.env.example` to `.env` (never commit `.env`).
 3. Re-run the Phase 0 verification command to confirm every tool prints a valid version.
-4. Approve **Phase 1** to begin backend/frontend scaffolding.
+4. Review the Phase 1 design docs and approve **Phase 2** to begin backend/frontend scaffolding.
 
 ---
 
