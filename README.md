@@ -2,7 +2,7 @@
 
 DraftIQ is a full-stack web application that lets a user upload a PDF resume, extract structured information and skills, compare it against job descriptions, inspect an explainable match score, review skill gaps, and follow recommended learning paths.
 
-> **Current status:** **Phase 2 (Monochrome Frontend UI — 12 Components & 13 Pages)** is complete and verified across `360px`, `768px`, and `1440px` in light and dark themes using clearly labeled sample data. Backend, auth, and ML pipeline are not connected yet; missing Phase 0 local tools (`Python`, `pip`, `PostgreSQL`, `Tesseract OCR`) remain pending before backend phases start. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Current status:** **Phase 2 (Monochrome Frontend UI)** is verified and committed (`657a0de`). **Phase 4 (Backend Models, Alembic Migration, Auth, Cross-Domain Token Strategy, Rate Limiting & Isolation Tests)** code is written, **but runtime execution (`alembic upgrade head`, `pytest`, `/docs`) is blocked until Python 3.12 and PostgreSQL are installed**. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ---
 
@@ -79,6 +79,7 @@ DraftIQ/
 - [Architectural Trade-Offs](docs/architecture-tradeoffs.md) — file storage, background processing, and token storage decisions
 - [Feature Traceability Matrix](docs/feature-matrix.md) — maps every feature to endpoints, tables, backend/frontend modules, and tests
 - [Architecture Overview](docs/architecture.md) — what each folder does and why layers stay separate
+- [Cross-Domain Secure Token Strategy](docs/cross-domain-token-strategy.md) — Vercel ↔ Render/Railway auth, proxy recommendation, CSRF & reuse detection
 - [Compatibility & Windows Setup Guide](docs/compatibility-and-setup.md) — verified tool audit, Python/ML risks, exact setup commands
 - [Design System Specification](docs/design-system.md) — monochrome tokens, controls, accessibility rules
 - [Implementation Plan & Roadmap](docs/implementation-plan.md) — phased roadmap (Phases 0–8) and working rules

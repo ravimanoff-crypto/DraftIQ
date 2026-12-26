@@ -1,0 +1,84 @@
+"""Environment-driven application settings (validated via Pydantic Settings)."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # Application
+    app_env: Literal["development", "test", "production"] = "development"
+    app_name: str = "DraftIQ"
+    app_version: str = "0.4.0"
+    api_v1_prefix: str = "/api/v1"
+    log_level: str = "INFO"
+
+    # Database (PostgreSQL only — never hardcode real credentials)
+    database_url: str = Field(
+        default="postgresql+psycopg://draftiq_user:CHANGE_ME@localhost:5432/draftiq"
+    )
+
+    # Authentication & Cross-Domain Cookie Settings
+    jwt_secret_key: str = Field(default="dev-only-change-me-use-48-byte-random-secret")
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = Field(default=15, ge=1, le=60)
+    refresh_token_expire_days: int = Field(default=7, ge=1, le=30)
+    refresh_cookie_name: str = "draftiq_refresh"
+    cookie_secure: bool = False
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    cookie_partitioned: bool = False
+    cookie_domain: str | None = None
+    require_csrf_header_for_cookie_auth: bool = True
+    csrf_header_name: str = "X-Requested-With"
+    csrf_header_value: str = "DraftIQ"
+
+    # CORS
+    cors_origins: str = "http://localhost:5173"
+
+    # Auth Rate Limits
+    rate_limit_enabled: bool = True
+    rate_limit_register_per_minute: int = 5
+    rate_limit_login_ip_per_minute: int = 10
+    rate_limit_login_email_per_minute: int = 5
+    rate_limit_refresh_per_minute: int = 30
+
+    @field_validator("cookie_samesite", mode="before")
+    @classmethod
+    def _lowercase_samesite(cls, value: str) -> str:
+        return value.lower() if isinstance(value, str) else value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins = [item.strip().rstrip("/") for item in self.cors_origins.split(",") if item.strip()]
+        if "*" in origins:
+            raise ValueError("CORS_ORIGINS cannot contain '*' when cookie credentials are enabled.")
+        return origins
+
+    def validate_production_safety(self) -> None:
+        if self.app_env == "production":
+            if (
+                len(self.jwt_secret_key) < 32
+                or "CHANGE_ME" in self.jwt_secret_key
+                or self.jwt_secret_key.startswith("dev-only-")
+            ):
+                raise ValueError("Production requires a strong random JWT_SECRET_KEY (>= 32 chars).")
+            if not self.cookie_secure:
+                raise ValueError("Production requires COOKIE_SECURE=true.")
+            if self.cookie_samesite == "none" and not self.cookie_secure:
+                raise ValueError("SameSite=None requires COOKIE_SECURE=true.")
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    settings = Settings()
+    settings.validate_production_safety()
+    return settings

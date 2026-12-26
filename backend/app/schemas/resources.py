@@ -1,0 +1,106 @@
+"""Owner-scoped resource schemas (Phase 4 metadata & cross-user isolation endpoints)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ResumeCreateRequest(BaseModel):
+    original_filename: str = Field(min_length=1, max_length=255)
+    file_size_bytes: int = Field(default=0, ge=0)
+    mime_type: str = Field(default="application/pdf", max_length=100)
+
+
+class ResumeUpdateRequest(BaseModel):
+    original_filename: str = Field(min_length=1, max_length=255)
+    model_config = ConfigDict(extra="forbid")
+
+
+class ResumeResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    original_filename: str
+    file_size_bytes: int
+    mime_type: str
+    status: str
+    extraction_method: str | None
+    page_count: int | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class JobCreateRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    company: str | None = Field(default=None, max_length=160)
+    location: str | None = Field(default=None, max_length=160)
+    raw_description: str = Field(min_length=20, max_length=20000)
+    experience_level: Literal["entry", "mid", "senior", "lead"] | None = None
+
+
+class JobUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    company: str | None = Field(default=None, max_length=160)
+    location: str | None = Field(default=None, max_length=160)
+    raw_description: str | None = Field(default=None, min_length=20, max_length=20000)
+    experience_level: Literal["entry", "mid", "senior", "lead"] | None = None
+    model_config = ConfigDict(extra="forbid")
+
+
+class JobResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    owner_user_id: UUID | None
+    title: str
+    company: str | None
+    location: str | None
+    raw_description: str
+    experience_level: str | None
+    is_sample: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class AnalysisResultResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    resume_id: UUID
+    job_description_id: UUID
+    overall_score: Decimal
+    skill_coverage_score: Decimal
+    tfidf_score: Decimal
+    semantic_score: Decimal
+    experience_fit_score: Decimal | None
+    weights_json: dict
+    explanation_json: dict
+    model_name: str | None
+    created_at: datetime
+
+
+class RecommendationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID | None
+    analysis_result_id: UUID | None
+    skill_id: UUID
+    gap_status: str
+    priority_score: Decimal
+    title: str
+    provider: str
+    url: str | None
+    resource_type: str
+    difficulty: str
+    estimated_hours: int | None
+    rationale: str | None
+    is_sample_catalog: bool
+    created_at: datetime
