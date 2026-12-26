@@ -50,6 +50,21 @@ class Settings(BaseSettings):
     rate_limit_login_ip_per_minute: int = 10
     rate_limit_login_email_per_minute: int = 5
     rate_limit_refresh_per_minute: int = 30
+    rate_limit_upload_per_minute: int = 10
+
+    # Resume Upload, Private Storage & OCR Pipeline (Phase 5)
+    storage_backend: Literal["local", "s3"] = "local"
+    upload_storage_dir: str = "storage"
+    max_upload_size_mb: int = Field(default=5, ge=1, le=50)
+    max_pdf_pages: int = Field(default=15, ge=1, le=100)
+    ocr_min_chars_threshold: int = Field(default=100, ge=0)
+    ocr_render_dpi: int = Field(default=200, ge=72, le=400)
+    tesseract_cmd: str = ""
+    s3_bucket: str = ""
+    s3_endpoint_url: str = ""
+    s3_region: str = ""
+    s3_access_key_id: str = ""
+    s3_secret_access_key: str = ""
 
     @field_validator("cookie_samesite", mode="before")
     @classmethod

@@ -5,12 +5,16 @@ from __future__ import annotations
 import uuid
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
+from fastapi.responses import StreamingResponse
+import io
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.errors import AppError
+from app.core.rate_limit import get_client_ip, rate_limiter
 from app.models.analysis import AnalysisResult, Recommendation
 from app.models.job import JobDescription
 from app.models.resume import Resume
@@ -23,10 +27,19 @@ from app.schemas.resources import (
     JobUpdateRequest,
     RecommendationResponse,
     ResumeCreateRequest,
+    ResumeDetailResponse,
+    ResumePreviewResponse,
     ResumeResponse,
     ResumeUpdateRequest,
 )
 from app.services.activity_service import record_activity
+from app.services.resume_service import (
+    build_resume_preview,
+    delete_resume_and_storage,
+    reprocess_resume,
+    upload_and_process_resume,
+)
+from app.services.storage_service import StorageBackend, storage_dependency
 
 router = APIRouter(tags=["resources"])
 
@@ -44,7 +57,70 @@ def _not_found(entity: str) -> AppError:
     )
 
 
-# --- Resumes (metadata CRUD only in Phase 4; PDF upload/OCR added in Phase 5) ---
+# --- Resumes (metadata CRUD + Phase 5 PDF upload, OCR, preview, private download, delete) ---
+
+
+def _to_resume_detail(row: Resume) -> ResumeDetailResponse:
+    preview = build_resume_preview(row)
+    return ResumeDetailResponse(
+        id=row.id,
+        user_id=row.user_id,
+        original_filename=row.original_filename,
+        file_size_bytes=row.file_size_bytes,
+        mime_type=row.mime_type,
+        status=row.status,
+        extraction_method=row.extraction_method,
+        page_count=row.page_count,
+        error_code=row.error_code,
+        error_message=row.error_message,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+        sha256_hash=row.sha256_hash,
+        sections_json=row.sections_json,
+        text_preview=preview["text_preview"],
+        is_truncated=preview["is_truncated"],
+    )
+
+
+@router.post("/resumes/upload", response_model=ResumeDetailResponse, status_code=status.HTTP_201_CREATED)
+async def upload_resume_pdf(
+    request: Request,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(storage_dependency),
+) -> ResumeDetailResponse:
+    settings = get_settings()
+    if settings.rate_limit_enabled:
+        rate_limiter.check(
+            key=f"upload:ip:{get_client_ip(request)}",
+            limit=settings.rate_limit_upload_per_minute,
+            window_seconds=60,
+        )
+
+    # Read at most max_bytes + 1 so oversized uploads cannot exhaust memory.
+    max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    raw_bytes = await file.read(max_bytes + 1)
+
+    row = upload_and_process_resume(
+        db,
+        user_id=current_user.id,
+        filename=file.filename,
+        content_type=file.content_type,
+        data=raw_bytes,
+        settings=settings,
+        storage=storage,
+    )
+    record_activity(
+        db,
+        action="resume.upload",
+        status_code=201,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="resume",
+        resource_id=row.id,
+    )
+    return _to_resume_detail(row)
 
 
 @router.post("/resumes", response_model=ResumeResponse, status_code=status.HTTP_201_CREATED)
@@ -90,18 +166,82 @@ def list_resumes(
     return [ResumeResponse.model_validate(r) for r in rows]
 
 
-@router.get("/resumes/{resume_id}", response_model=ResumeResponse)
+@router.get("/resumes/{resume_id}", response_model=ResumeDetailResponse)
 def get_resume(
     resume_id: UUID,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> ResumeResponse:
+) -> ResumeDetailResponse:
     row = db.scalar(
         select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
     )
     if row is None:
         raise _not_found("resume")
-    return ResumeResponse.model_validate(row)
+    return _to_resume_detail(row)
+
+
+@router.get("/resumes/{resume_id}/preview", response_model=ResumePreviewResponse)
+def preview_resume(
+    resume_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ResumePreviewResponse:
+    row = db.scalar(
+        select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
+    )
+    if row is None:
+        raise _not_found("resume")
+    return ResumePreviewResponse(**build_resume_preview(row))
+
+
+@router.get("/resumes/{resume_id}/file")
+def download_resume_file(
+    resume_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(storage_dependency),
+) -> StreamingResponse:
+    row = db.scalar(
+        select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
+    )
+    if row is None:
+        raise _not_found("resume")
+    pdf_bytes = storage.read(row.storage_key)
+    safe_download_name = row.original_filename.replace('"', "").replace("\r", "").replace("\n", "")
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_download_name}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/resumes/{resume_id}/reprocess", response_model=ResumeDetailResponse)
+def reprocess_resume_endpoint(
+    resume_id: UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(storage_dependency),
+) -> ResumeDetailResponse:
+    row = db.scalar(
+        select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
+    )
+    if row is None:
+        raise _not_found("resume")
+    updated = reprocess_resume(db, resume=row, storage=storage)
+    record_activity(
+        db,
+        action="resume.reprocess",
+        status_code=200,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="resume",
+        resource_id=row.id,
+    )
+    return _to_resume_detail(updated)
 
 
 @router.patch("/resumes/{resume_id}", response_model=ResumeResponse)
@@ -138,14 +278,14 @@ def delete_resume(
     request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(storage_dependency),
 ) -> Response:
     row = db.scalar(
         select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
     )
     if row is None:
         raise _not_found("resume")
-    db.delete(row)
-    db.commit()
+    delete_resume_and_storage(db, resume=row, storage=storage)
     record_activity(
         db,
         action="resume.delete",

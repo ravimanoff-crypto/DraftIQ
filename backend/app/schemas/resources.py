@@ -32,7 +32,31 @@ class ResumeResponse(BaseModel):
     status: str
     extraction_method: str | None
     page_count: int | None
+    error_code: str | None = None
+    error_message: str | None = None
     created_at: datetime
+    updated_at: datetime
+
+
+class ResumeDetailResponse(ResumeResponse):
+    sha256_hash: str | None = None
+    sections_json: dict | None = None
+    text_preview: str = ""
+    is_truncated: bool = False
+
+
+class ResumePreviewResponse(BaseModel):
+    id: UUID
+    original_filename: str
+    file_size_bytes: int
+    status: str
+    extraction_method: str | None
+    page_count: int | None
+    error_code: str | None
+    error_message: str | None
+    sections: dict
+    text_preview: str
+    is_truncated: bool
     updated_at: datetime
 
 

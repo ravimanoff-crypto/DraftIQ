@@ -1,45 +1,49 @@
 # Development Progress
 
-## Current Phase: Phase 4 — Database Models, Alembic Migrations, Auth & Isolation (**Code Written — Runtime Verification Blocked on Missing Python & PostgreSQL**)
+## Current Phase: Phase 5 — Resume Upload, Private Storage, PyMuPDF, OCR, Cleaning & Section Detection (**Code Written — Runtime Verification Blocked on Missing Python, PostgreSQL & Tesseract**)
 
 Last updated: `2026-12-26`
 
-> **Honesty notice (Rule 6 & Rule 11):** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are **still not installed** on this machine (re-checked PATH, registry PATH, and standard Windows install directories). I did **not** install system software without permission, and I have **not** run `alembic upgrade head` or `pytest` yet.
+> **Honesty notice (Rule 6 & Rule 11):** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still not installed on this machine. No system software was installed without permission, and `pytest` / `alembic upgrade head` / live OCR have **not** been executed yet.
 
 ---
 
-### Done (Phase 4 — Code & Design)
-- Created pinned `backend/requirements.txt` (late-2026 PyPI verified versions: `fastapi==0.168.5`, `uvicorn[standard]==0.58.0`, `pydantic==2.14.4`, `pydantic-settings==2.16.4`, `sqlalchemy==2.0.59`, `alembic==1.20.1`, `psycopg[binary]==3.3.11`, `PyJWT==2.15.1`, `pwdlib[argon2]==0.4.2`, `argon2-cffi==25.1.0`, `pytest==9.2.0`, `httpx==0.29.0`).
-- Created minimal FastAPI core required by Phase 4 (`app/main.py`, `app/core/config.py`, `app/core/database.py`, `app/core/errors.py`, `app/core/logging.py`, `app/core/security.py`, `app/core/rate_limit.py`).
-- Created SQLAlchemy 2.0 ORM models + explicit Alembic initial migration (`backend/alembic/versions/0001_initial_schema.py`) for all **9 requested tables + `refresh_sessions`**:
-  - `users`, `refresh_sessions`, `skills`, `resumes`, `resume_skills`, `job_descriptions`, `job_skills`, `analysis_results`, `recommendations`, `user_activity`
-  - Includes PKs, FKs (`CASCADE`/`RESTRICT`/`SET NULL`), `CHECK` constraints (role, theme, status, confidence 0..1, scores 0..100, positive weight/hours, owner-or-sample invariants), `UNIQUE` constraints, case-insensitive `UNIQUE(lower(email))` index, and query indexes.
-- Implemented Argon2id password hashing, 15-min JWT access tokens, 256-bit opaque rotating refresh tokens (SHA-256 hashed in DB + **family reuse detection**), `HttpOnly` cookie helpers (supporting both same-site proxy and `SameSite=None; Secure; Partitioned` fallback), `Origin` + `X-Requested-With: DraftIQ` CSRF guard, sliding-window auth rate limiting, role dependency (`require_role("admin")`), and safe log redaction.
-- Implemented routes: `/api/v1/health*`, `/api/v1/auth/{register,login,refresh,logout,me,admin/ping}`, and owner-scoped protected CRUD routes for `resumes`, `job-descriptions`, `analysis-results`, and `recommendations` (returning `404` on non-owned IDs and `403` on read-only sample edits).
-- Documented cross-domain token strategy in `docs/cross-domain-token-strategy.md`.
-- Wrote unit tests (`backend/tests/test_security_and_logging.py`) and PostgreSQL integration/isolation tests (`backend/tests/test_auth_and_isolation.py` proving user A cannot read, change, or delete user B's data).
-- Updated `.env.example` with `COOKIE_PARTITIONED`, `COOKIE_DOMAIN`, `REQUIRE_CSRF_HEADER_FOR_COOKIE_AUTH`, and `TEST_DATABASE_URL`.
+### Done (Phase 5 — Code & Synthetic Test Fixtures)
+- Added pinned late-2026 dependencies in `backend/requirements.txt`: `python-multipart==0.0.37`, `PyMuPDF==2.3`, `pytesseract==0.3.13`, `Pillow==13.0.0`.
+- Added pluggable private storage interface (`backend/app/services/storage_service.py`):
+  - `StorageBackend` protocol (`save`, `read`, `delete`, `exists`)
+  - `generate_storage_key()` returning random 32-hex `.pdf` keys (never trusts user filename)
+  - `LocalStorageBackend` with strict path-traversal rejection and atomic writes
+  - `S3StorageBackend` adapter (lazy `boto3` import, honest `503 STORAGE_NOT_CONFIGURED` until configured)
+- Built modular PDF/OCR/NLP pipeline under `backend/app/ai/`:
+  - `pdf_errors.py` — typed pipeline errors
+  - `pdf_validator.py` — filename sanitization, empty check, size limit, declared MIME check, real `%PDF-` magic signature, encrypted/corrupt checks, page limit, SHA-256 hash
+  - `ocr_engine.py` — safe Tesseract binary detection (`TESSERACT_CMD`, `PATH`, default Windows path) + `pymupdf.csGRAY` rendering + `pytesseract` extraction
+  - `pdf_extractor.py` — two-column-aware reading-order extraction, scanned-page detection, OCR fallback (`pymupdf` | `tesseract_ocr` | `hybrid`)
+  - `text_cleaner.py` — NFKC normalization, de-hyphenation, bullet normalization, control-char stripping, repeated header/footer removal
+  - `section_parser.py` — heading detection (`summary`, `experience`, `education`, `skills`, `projects`, `certifications`, `contact`) + contact regex (never logged)
+- Built `backend/app/services/resume_service.py` (orphan file cleanup on DB failure, `needs_ocr` vs `failed` status mapping, preview builder, delete DB + storage).
+- Updated FastAPI routes & schemas (`POST /api/v1/resumes/upload`, `GET /api/v1/resumes/{id}` detail, `GET /api/v1/resumes/{id}/preview`, `GET /api/v1/resumes/{id}/file` with `attachment` + `nosniff`, `POST /api/v1/resumes/{id}/reprocess`, `DELETE /api/v1/resumes/{id}` deleting storage object, `GET /api/v1/health/ready` reporting `ocr_binary`).
+- Created deterministic fictional test-resume generator (`backend/tests/fixtures/generate_resumes.py` + `README.md`) covering **single-column, two-column, scanned, broken, encrypted, empty, non-PDF, and >15-page PDFs** (zero real personal data, no binary PDFs committed).
+- Wrote `backend/tests/test_pdf_pipeline.py` covering storage, validation, cleaning, section parsing, extraction on all fixtures, OCR fallback, owner isolation (`404`), and delete cleanup.
 
 ### Done Previously
-- **Phase 0 (Partial):** OS/tool audit, compatibility notes, Windows setup guide, folder scaffold, `.gitignore`, `.env.example`, `README.md`, commit `00e6e40`.
-- **Phase 1 (Complete):** 9 Mermaid diagrams, API spec, error handling, trade-offs, feature matrix, roadmap (`762a3ce`).
-- **Phase 2 (Complete):** Monochrome design tokens, 12 UI components, 13 pages, 25/25 Vitest passing, Vite build passing, browser QA screenshots at 360px/768px/1440px in light & dark (`657a0de`).
-- **Phase 3 (Skipped / pending):** No virtual environment or Postman export run yet because Python 3.12 is missing; core FastAPI/CORS/error/logging/health pieces needed for Phase 4 are now written.
+- **Phase 0 (Partial):** Audit, docs, folder tree, `.gitignore`, `.env.example` (`00e6e40`).
+- **Phase 1 (Complete):** 9 Mermaid diagrams, API spec, error handling, trade-offs, feature matrix (`762a3ce`).
+- **Phase 2 (Complete):** Monochrome UI (12 components, 13 pages, 25/25 Vitest, Vite build, browser QA screenshots at 360px/768px/1440px in light & dark) (`657a0de`).
+- **Phase 4 (Code Complete, runtime pending):** 10 SQLAlchemy models + `0001_initial_schema.py` migration, Argon2id/JWT/rotating refresh cookie auth, rate limiting, cross-domain token strategy, isolation tests (`fb1ece1`).
 
 ### Tests & Verification Results
-- **Not run yet:** `pytest`, `alembic upgrade head`, and live `/docs` check require `Python 3.12` (and PostgreSQL for migrations + integration tests).
-- Static self-check performed on Python files (balanced syntax check/review & `git status`).
+- **Not run yet:** `pytest` requires `Python 3.12` (+ `PyMuPDF`, `Pillow`, `pytesseract`), PostgreSQL for integration tests, and `Tesseract OCR` binary for live scanned-PDF OCR verification.
 
 ### Known Issues / Open Items
-1. **BLOCKER:** `Python 3.12` + `pip` and `PostgreSQL` (local or managed URL) must be installed/provided to create `.venv`, run `alembic upgrade head`, verify `/docs`, export Postman collection, and execute `pytest`.
-2. **Tesseract OCR** remains missing (needed in scanned PDF OCR phase).
-3. **Schema alignment note:** Phase 4 uses the user's exact table names (`job_descriptions`, `analysis_results`, `recommendations`, `user_activity`, plus `refresh_sessions`), superseding the Phase 1 draft names (`jobs`, `resume_analyses`, `matches`, `match_skill_gaps`, `learning_resources`, `audit_logs`).
-4. **Rate limiter** is in-memory for MVP single-instance dev/deploy; swap to Redis for multi-instance production scaling.
+1. **BLOCKER:** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` remain uninstalled on this machine.
+2. **Double-check `test_pdf_pipeline.py` dependency override:** Uses `client.app.dependency_overrides[get_storage_backend]` which works in FastAPI — verify once `pytest` executes.
+3. **Sync extraction in MVP:** Phase 5 runs extraction inside the upload request (bounded by 5 MB / 15 pages); move to background worker in scaling phase if multi-page OCR causes gateway timeouts.
 
 ### Remaining Tasks
-- [ ] Install Python 3.12 + PostgreSQL (or provide managed PostgreSQL `DATABASE_URL` + `TEST_DATABASE_URL`).
-- [ ] Create `backend/.venv`, install `backend/requirements.txt`, run `alembic upgrade head`, run `pytest`, confirm `/docs`, and export Postman collection.
-- [ ] Align `docs/diagrams.md`, `docs/api-specification.md`, and `docs/feature-matrix.md` to the finalized Phase 4 table names if desired.
+- [ ] Install Python 3.12, PostgreSQL 16 (or managed DB URL), and Tesseract OCR.
+- [ ] Run `alembic upgrade head`, generate synthetic fixtures, run full `pytest -v`, verify `/docs`, and export Postman collection.
 
 ### Next Phase
-- First run & verify Phase 4 migrations + Pytest suite once Python 3.12 & PostgreSQL are available, then stop for approval before starting the PDF/OCR/AI pipeline or frontend auth integration.
+- Once tools are installed and Phase 4 + 5 tests pass, stop for approval before starting the skill-extraction, matching, and learning-path AI engine.

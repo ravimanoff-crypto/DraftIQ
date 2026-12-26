@@ -18,3 +18,9 @@ argon2-cffi==25.1.0
 
 pytest==9.2.0
 httpx==0.29.0
+
+# Phase 5: PDF upload, extraction, OCR fallback & image handling
+python-multipart==0.0.37
+PyMuPDF==2.3
+pytesseract==0.3.13
+Pillow==13.0.0
