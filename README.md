@@ -2,7 +2,7 @@
 
 DraftIQ is a full-stack web application that lets a user upload a PDF resume, extract structured information and skills, compare it against job descriptions, inspect an explainable match score, review skill gaps, and follow recommended learning paths.
 
-> **Current status:** **Phase 1 (Architecture & Design — No Application Code)** is complete and ready for review. Missing Phase 0 local tools (`Python`, `pip`, `PostgreSQL`, `Tesseract OCR`) are still pending installation before coding starts in Phase 2; see [docs/compatibility-and-setup.md](docs/compatibility-and-setup.md) and [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Current status:** **Phase 2 (Monochrome Frontend UI — 12 Components & 13 Pages)** is complete and verified across `360px`, `768px`, and `1440px` in light and dark themes using clearly labeled sample data. Backend, auth, and ML pipeline are not connected yet; missing Phase 0 local tools (`Python`, `pip`, `PostgreSQL`, `Tesseract OCR`) remain pending before backend phases start. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ---
 

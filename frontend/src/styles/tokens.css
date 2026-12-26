@@ -1,0 +1,119 @@
+/* DraftIQ Monochrome Design Tokens (macOS-inspired, zero accent colors) */
+
+:root {
+  color-scheme: light;
+
+  /* Core tokens (exact spec) */
+  --color-bg: #ffffff;
+  --color-surface: #f5f5f7;
+  --color-surface-elevated: #ffffff;
+  --color-text: #0a0a0a;
+  --color-border: #e5e5e5;
+
+  /* Neutral gray scale — all achromatic, WCAG AA verified */
+  --color-text-muted: #525252;
+  --color-border-muted: #b3b3b3;
+  --color-border-strong: #0a0a0a;
+  --color-hover: #ebebee;
+  --color-active: #dedee3;
+
+  /* Inverse surfaces (primary buttons, active nav, tooltips) */
+  --color-inverse-bg: #0a0a0a;
+  --color-inverse-text: #ffffff;
+  --color-inverse-hover: #242424;
+  --color-inverse-active: #3b3b3b;
+
+  /* Disabled controls */
+  --color-disabled-bg: #ebebee;
+  --color-disabled-text: #666666;
+  --color-disabled-border: #d4d4d8;
+
+  /* macOS-style switch tokens */
+  --color-toggle-off: #cfcfd4;
+  --color-toggle-on: #0a0a0a;
+  --color-toggle-knob-off: #ffffff;
+  --color-toggle-knob-on: #ffffff;
+
+  /* Chart monochrome scale */
+  --chart-stroke-primary: #0a0a0a;
+  --chart-stroke-secondary: #525252;
+  --chart-grid: #e5e5e5;
+  --chart-track: #e5e5e5;
+
+  /* Focus, backdrop & shadows */
+  --color-focus: #0a0a0a;
+  --color-backdrop: rgba(10, 10, 10, 0.42);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.14);
+  --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.24);
+
+  /* Geometry & type */
+  --radius-card: 16px;
+  --radius-input: 12px;
+  --radius-pill: 9999px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+  --border-width: 1px;
+  --transition-fast: 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition-modal: 180ms ease-out;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core tokens (exact spec) */
+  --color-bg: #000000;
+  --color-surface: #111111;
+  --color-surface-elevated: #171717;
+  --color-text: #f5f5f5;
+  --color-border: #2a2a2a;
+
+  /* Neutral gray scale — all achromatic, WCAG AA verified */
+  --color-text-muted: #a3a3a3;
+  --color-border-muted: #525252;
+  --color-border-strong: #f5f5f5;
+  --color-hover: #1d1d1d;
+  --color-active: #272727;
+
+  /* Inverse surfaces */
+  --color-inverse-bg: #f5f5f5;
+  --color-inverse-text: #0a0a0a;
+  --color-inverse-hover: #e0e0e0;
+  --color-inverse-active: #cccccc;
+
+  /* Disabled controls */
+  --color-disabled-bg: #1a1a1a;
+  --color-disabled-text: #8c8c8c;
+  --color-disabled-border: #2f2f2f;
+
+  /* macOS-style switch tokens (On = white track with black knob in dark theme) */
+  --color-toggle-off: #3a3a3c;
+  --color-toggle-on: #ffffff;
+  --color-toggle-knob-off: #f5f5f5;
+  --color-toggle-knob-on: #000000;
+
+  /* Chart monochrome scale */
+  --chart-stroke-primary: #f5f5f5;
+  --chart-stroke-secondary: #a3a3a3;
+  --chart-grid: #2a2a2a;
+  --chart-track: #262626;
+
+  /* Focus, backdrop & shadows */
+  --color-focus: #f5f5f5;
+  --color-backdrop: rgba(0, 0, 0, 0.72);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.75);
+  --shadow-knob: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+[data-high-contrast="true"] {
+  --border-width: 1.5px;
+  --color-border: #737373;
+  --color-text-muted: #262626;
+}
+
+[data-theme="dark"][data-high-contrast="true"] {
+  --color-border: #8c8c8c;
+  --color-text-muted: #d4d4d4;
+}
