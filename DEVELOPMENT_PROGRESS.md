@@ -1,45 +1,48 @@
 # Development Progress
 
-## Current Phase: Phase 6 — Standalone spaCy PhraseMatcher NLP, Skill Taxonomy, Eval Set & Extraction Correction UI/API (**Frontend Tests Passed — Backend Runtime Blocked on Missing Python/PG/OCR**)
+## Current Phase: Phase 7 — Job Description Parsing, Review/Edit & Save Flow (**Frontend Tests Passed — Backend Runtime Blocked on Missing Python/PG/OCR**)
 
 Last updated: `2026-12-27`
 
-> **Honesty notice (Rule 6 & Rule 11):** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still not installed locally. Exact precision/recall numbers from `app.ai.evaluation` and backend `pytest` results are **not** fabricated and will be recorded once Python 3.12 + spaCy are installed and executed. Frontend tests and production build ran for real and passed.
+> **Honesty notice (Rule 6 & Rule 11):** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still not installed locally. Backend `pytest` and Alembic migrations (`0001`, `0002`) have **not** been executed yet. All frontend Vitest tests and production build ran for real and passed.
 
 ---
 
-### Done (Phase 6)
-- Pinned `spacy==3.8.0` (matching `en_core_web_sm==3.8.0`) in `backend/requirements.txt`.
-- Created `backend/app/ai/skill_taxonomy.json` covering **60 technical & soft skills** with categories, kinds (`technical` | `soft`), synonyms (`JS` → `JavaScript`, `TS` → `TypeScript`, `k8s` → `Kubernetes`, `pg` → `PostgreSQL`, `ML`, `DL`, `NLP`, etc.), and disambiguation flags for short/ambiguous tokens (`C`, `R`, `Go`).
-- Built standalone NLP extraction modules (zero HTTP/DB dependencies):
-  - `backend/app/ai/confidence.py` — transparent additive confidence rubric (`0.00–0.99` auto; `1.00` reserved for `manual_edit`).
-  - `backend/app/ai/skill_extractor.py` — spaCy `PhraseMatcher` (`attr="LOWER"`), tokenizer special cases (`C++`, `C#`, `F#`, `.NET`, `CI/CD`, `Node.js`, `React.js`, `Next.js`), greedy longest-span overlap suppression, trailing-char/boundary guards (`Java` != `JavaScript`, `C` != `C++`/`C#`, `R` != `R. Patel`/`R&D`, `Go` != verb phrases, `github.com/` URL != `Git`).
-  - `backend/app/ai/resume_nlp.py` — extracts contact (`name`, `email`, `phone`, `location`, `linkedin`, `github`, `portfolio`), `technical_skills`, `soft_skills`, `education`, `experience`, `projects`, and `certifications`, each with `evidence` and `confidence`.
-  - `backend/app/ai/evaluation.py` — computes exact TP/FP/FN, Precision, Recall, and F1 overall and per category.
-- Created 8-sample hand-labelled fictional test set in `backend/tests/eval/labelled_resumes.json` covering all negative/positive traps.
-- Added backend extraction & correction endpoints (`POST /api/v1/resumes/{id}/extract`, `PATCH /api/v1/resumes/{id}/extraction` marking edits `source="manual_edit"` / `confidence=1.0` and syncing `skills` + `resume_skills`, and `GET /api/v1/skills`).
-- Wrote `backend/tests/test_nlp_extraction.py` and `docs/nlp-extraction-and-confidence.md`.
-- Upgraded `frontend/src/pages/ResumeAnalysisPage.jsx` + `frontend/src/utils/sampleData.js` to show technical vs soft skills, evidence quotes, confidence formula explanation, certifications, and interactive **Edit Extracted Data** mode (add/remove skills, edit contact details, add/remove certifications, honest local-preview banner until backend connects, reset sample). Added Vitest test covering the full edit flow.
+### Done (Phase 7)
+- Added Alembic migration `backend/alembic/versions/0002_job_parsed_json.py` + `JobDescription.parsed_json` (`JSONB`) so reviewed education, experience, responsibilities, certifications, and keywords persist cleanly alongside `job_skills`.
+- Built standalone JD NLP extractor `backend/app/ai/job_nlp.py` **reusing the exact resume `skill_taxonomy.json` and spaCy `PhraseMatcher` guards** (`Java != JavaScript`, `C`/`C++`/`C#`/`R` distinct, `JS -> JavaScript`, decoy prose blocked). Extracts:
+  - `mandatory_skills` (`required`, weight `1.0`) vs `preferred_skills` (`preferred`, weight `0.6`), promoting skills found in both to mandatory.
+  - `education` (with `required`/`preferred` tag & evidence), `experience` (`min_years`, `max_years`, `level_hint`), `responsibilities`, `certifications`, and frequency-ranked `keywords`.
+- Added `backend/app/services/job_service.py` syncing reviewed skills into `skills` + `job_skills` atomically.
+- Updated `backend/app/schemas/resources.py` and `backend/app/routes/resources.py`:
+  - `POST /api/v1/job-descriptions/parse` (preview-before-save; writes nothing to DB)
+  - `POST /api/v1/job-descriptions` (saves reviewed/edited fields + `job_skills` rows)
+  - `PATCH /api/v1/job-descriptions/{id}` (re-extracts or persists user-reviewed edits & resyncs `job_skills`, owner-only `404`, sample templates read-only `403`).
+- Wrote varied JD Pytest suite `backend/tests/test_job_nlp.py` (backend, frontend JS/TS, systems C/C++/C#, data science R with decoys, unstructured JD, promotion rule, and parse -> review/edit -> save + cross-user `404` isolation API test).
+- Upgraded `frontend/src/pages/JobDescriptionPage.jsx` with a full **3-step Paste → Extract → Review & Edit → Save** modal workflow (swap skills between Mandatory ↔ Preferred, add/remove education, responsibilities, certifications, keywords, experience; clearly labeled `Local Preview` client parser `frontend/src/utils/jobParserPreview.js` until backend runs).
+- Added Vitest tests in `frontend/src/test/jobParser.test.jsx` and expanded `frontend/src/test/pages.test.jsx`.
+- **Real bug caught & fixed by Vitest:** In `frontend/src/components/Modal.jsx`, `[open, onClose]` dependencies caused inline `onClose` callbacks to re-trigger the auto-focus timer on every keystroke and jump focus onto the `X` close button (so typing Space closed the modal). Changed to `onCloseRef` + `[open]` dependency and prioritized focusing form inputs over the close button.
 
 ### Done Previously
 - **Phase 0 (Partial):** Audit, docs, folder tree, `.gitignore`, `.env.example` (`00e6e40`).
 - **Phase 1 (Complete):** 9 Mermaid diagrams, API spec, error handling, trade-offs, feature matrix (`762a3ce`).
-- **Phase 2 (Complete):** Monochrome UI (12 components, 13 pages, 25/25 Vitest, Vite build, browser QA screenshots) (`657a0de`).
+- **Phase 2 (Complete):** Monochrome UI (12 components, 13 pages, browser QA screenshots) (`657a0de`).
 - **Phase 4 (Code Complete, runtime pending):** 10 SQLAlchemy models, `0001_initial_schema.py`, Argon2id/JWT/refresh cookies, rate limiting, isolation tests (`fb1ece1`).
-- **Phase 5 (Code Complete, runtime pending):** Upload validation, storage interface, PyMuPDF/OCR pipeline, cleaner, section parser, synthetic fixture generator (`9ca0705`).
+- **Phase 5 (Code Complete, runtime pending):** PDF validation, storage interface, PyMuPDF/OCR pipeline, cleaner, section parser, fictional fixture generator (`9ca0705`).
+- **Phase 6 (Frontend verified; backend runtime pending):** `skill_taxonomy.json` (60 skills), spaCy `PhraseMatcher` NLP, confidence rubric, 8-resume eval set, correction API & UI (`40a64da`).
 
 ### Tests & Verification Results
-- **Frontend `npm.cmd test` (Vitest `5.1.2`):** **2/2 files, 26/26 tests passed** (includes new `ResumeAnalysisPage` edit/correction test).
+- **Frontend `npm.cmd test` (Vitest `5.1.2`):** **3/3 files, 30/30 tests passed** (`jobParser.test.jsx`, `components.test.jsx`, `pages.test.jsx`).
 - **Frontend `npm.cmd run build` (Vite `8.4.6`):** **Passed** (see end-of-phase report for exact timing/sizes).
-- **Backend `pytest` & `python -m app.ai.evaluation`:** **NOT RUN** — blocked because `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` are not installed on this machine.
+- **Backend `pytest` & `alembic upgrade head`:** **NOT RUN** — blocked because `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` are not installed locally.
 
 ### Known Issues / Open Items
-1. **BLOCKER:** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still missing locally; exact precision/recall metrics cannot be measured until executed.
-2. **UI correction mode:** Saves to local preview state and clearly tells the user server persistence uses `PATCH /api/v1/resumes/{id}/extraction` once backend runs.
+1. **BLOCKER:** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` remain uninstalled locally.
+2. **Local preview JD parser:** `frontend/src/utils/jobParserPreview.js` mirrors a subset of the backend taxonomy for immediate preview; authoritative parsing runs via `POST /api/v1/job-descriptions/parse` once the backend runs.
 
 ### Remaining Tasks
 - [ ] Install Python 3.12, PostgreSQL 16 (or cloud DB), and Tesseract OCR.
-- [ ] Run `alembic upgrade head`, download `en_core_web_sm` (optional), run `python -m app.ai.evaluation` to record actual precision/recall, and run full `pytest -v`.
+- [ ] Run `alembic upgrade head` (`0001` + `0002`), `python -m app.ai.evaluation`, and full `pytest -v`.
 
 ### Next Phase
-- Once tools are installed and Phase 4–6 tests + precision/recall metrics are verified, proceed to matching engine (`scikit-learn` TF-IDF + `Sentence Transformers` semantic scoring) & skill gap recommendations upon user approval.
+- Once approved, build the **hybrid explainable matching engine** (`scikit-learn` TF-IDF + `Sentence Transformers` semantic embeddings + weighted mandatory/preferred skill coverage) and prioritized gap-to-learning-path generator.

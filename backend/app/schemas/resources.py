@@ -87,12 +87,33 @@ class TaxonomySkillResponse(BaseModel):
     synonyms: list[str]
 
 
+class JobParseRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    company: str | None = Field(default=None, max_length=160)
+    raw_description: str = Field(min_length=20, max_length=20000)
+
+
+class JobSkillReviewInput(BaseModel):
+    slug: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=120)
+    category: str = Field(default="other", max_length=64)
+    kind: Literal["technical", "soft"] = "technical"
+
+
 class JobCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     company: str | None = Field(default=None, max_length=160)
     location: str | None = Field(default=None, max_length=160)
     raw_description: str = Field(min_length=20, max_length=20000)
     experience_level: Literal["entry", "mid", "senior", "lead"] | None = None
+    # Optional reviewed extraction fields submitted after user edits the parse preview.
+    mandatory_skills: list[JobSkillReviewInput] | None = None
+    preferred_skills: list[JobSkillReviewInput] | None = None
+    education: list[dict] | None = None
+    experience: dict | None = None
+    responsibilities: list[str] | None = None
+    certifications: list[dict] | None = None
+    keywords: list[str] | None = None
 
 
 class JobUpdateRequest(BaseModel):
@@ -101,6 +122,13 @@ class JobUpdateRequest(BaseModel):
     location: str | None = Field(default=None, max_length=160)
     raw_description: str | None = Field(default=None, min_length=20, max_length=20000)
     experience_level: Literal["entry", "mid", "senior", "lead"] | None = None
+    mandatory_skills: list[JobSkillReviewInput] | None = None
+    preferred_skills: list[JobSkillReviewInput] | None = None
+    education: list[dict] | None = None
+    experience: dict | None = None
+    responsibilities: list[str] | None = None
+    certifications: list[dict] | None = None
+    keywords: list[str] | None = None
     model_config = ConfigDict(extra="forbid")
 
 
@@ -114,6 +142,7 @@ class JobResponse(BaseModel):
     location: str | None
     raw_description: str
     experience_level: str | None
+    parsed_json: dict | None = None
     is_sample: bool
     created_at: datetime
     updated_at: datetime

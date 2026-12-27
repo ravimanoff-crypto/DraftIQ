@@ -18,7 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -52,6 +52,8 @@ class JobDescription(Base):
     location: Mapped[str | None] = mapped_column(String(160), nullable=True)
     raw_description: Mapped[str] = mapped_column(Text, nullable=False)
     experience_level: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    # Persisted reviewed NLP extraction (mandatory/preferred summary, education, responsibilities, certs, keywords)
+    parsed_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     is_sample: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )

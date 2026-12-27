@@ -20,10 +20,12 @@ from app.models.job import JobDescription
 from app.models.resume import Resume
 from app.models.user import User
 from app.routes.deps import get_current_user
+from app.ai.job_nlp import extract_job_structured_data
 from app.schemas.resources import (
     AnalysisResultResponse,
     ExtractionCorrectionRequest,
     JobCreateRequest,
+    JobParseRequest,
     JobResponse,
     JobUpdateRequest,
     RecommendationResponse,
@@ -35,6 +37,7 @@ from app.schemas.resources import (
     TaxonomySkillResponse,
 )
 from app.services.activity_service import record_activity
+from app.services.job_service import create_job_with_extraction, sync_job_skills
 from app.services.resume_service import (
     apply_extraction_corrections,
     build_resume_preview,
@@ -367,7 +370,20 @@ def delete_resume(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# --- Job Descriptions ---
+# --- Job Descriptions (Phase 7 parse preview -> review/edit -> save) ---
+
+
+@router.post("/job-descriptions/parse")
+def parse_job_preview(
+    payload: JobParseRequest,
+    _current_user: User = Depends(get_current_user),
+) -> dict:
+    """Preview extracted JD fields without saving so the user can review and edit first."""
+    return extract_job_structured_data(
+        title=payload.title,
+        company=payload.company,
+        raw_description=payload.raw_description,
+    )
 
 
 @router.post("/job-descriptions", response_model=JobResponse, status_code=status.HTTP_201_CREATED)
@@ -377,18 +393,31 @@ def create_job(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> JobResponse:
-    row = JobDescription(
+    reviewed = {
+        "mandatory_skills": [s.model_dump() for s in payload.mandatory_skills]
+        if payload.mandatory_skills is not None
+        else None,
+        "preferred_skills": [s.model_dump() for s in payload.preferred_skills]
+        if payload.preferred_skills is not None
+        else None,
+        "education": payload.education,
+        "experience": payload.experience,
+        "responsibilities": payload.responsibilities,
+        "certifications": payload.certifications,
+        "keywords": payload.keywords,
+    }
+    has_reviewed = any(v is not None for v in reviewed.values())
+
+    row = create_job_with_extraction(
+        db,
         owner_user_id=current_user.id,
-        title=payload.title.strip(),
+        title=payload.title,
         company=payload.company,
         location=payload.location,
         raw_description=payload.raw_description,
         experience_level=payload.experience_level,
-        is_sample=False,
+        reviewed=reviewed if has_reviewed else None,
     )
-    db.add(row)
-    db.commit()
-    db.refresh(row)
     record_activity(
         db,
         action="job.create",
@@ -461,8 +490,43 @@ def update_job(
     if not row.is_sample and row.owner_user_id != current_user.id:
         raise _not_found("job description")
 
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(row, field, value)
+    data = payload.model_dump(exclude_unset=True)
+    review_keys = {
+        "mandatory_skills",
+        "preferred_skills",
+        "education",
+        "experience",
+        "responsibilities",
+        "certifications",
+        "keywords",
+    }
+    for field in ("title", "company", "location", "raw_description", "experience_level"):
+        if field in data:
+            setattr(row, field, data[field])
+
+    touched_review = any(k in data for k in review_keys)
+    if touched_review or "raw_description" in data or "title" in data:
+        re_extracted = extract_job_structured_data(
+            title=row.title,
+            company=row.company,
+            raw_description=row.raw_description,
+        )
+        merged = dict(row.parsed_json or re_extracted)
+        if "raw_description" in data and not touched_review:
+            merged = re_extracted
+        for k in review_keys:
+            if k in data and data[k] is not None:
+                merged[k] = data[k]
+        if touched_review:
+            merged["meta"] = {**merged.get("meta", {}), "user_reviewed": True}
+        row.parsed_json = merged
+        sync_job_skills(
+            db,
+            row.id,
+            merged.get("mandatory_skills", []),
+            merged.get("preferred_skills", []),
+        )
+
     db.commit()
     db.refresh(row)
     record_activity(

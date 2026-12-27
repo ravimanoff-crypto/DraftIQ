@@ -14,6 +14,11 @@ export function Modal({
   const descId = useId();
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -23,12 +28,16 @@ export function Modal({
     document.body.style.overflow = 'hidden';
 
     const focusTimer = window.setTimeout(() => {
-      if (panelRef.current) {
-        const focusable = panelRef.current.querySelector(
-          'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      if (panelRef.current && !panelRef.current.contains(document.activeElement)) {
+        const preferred = panelRef.current.querySelector(
+          'input:not([disabled]), textarea:not([disabled]), select:not([disabled])'
         );
-        if (focusable) {
-          focusable.focus();
+        const fallback = panelRef.current.querySelector(
+          'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        const target = preferred || fallback;
+        if (target) {
+          target.focus();
         } else {
           panelRef.current.focus();
         }
@@ -36,9 +45,9 @@ export function Modal({
     }, 10);
 
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && onClose) {
+      if (event.key === 'Escape' && onCloseRef.current) {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -51,7 +60,7 @@ export function Modal({
         previousFocusRef.current.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

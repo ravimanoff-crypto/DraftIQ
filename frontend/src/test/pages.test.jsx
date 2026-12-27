@@ -95,4 +95,27 @@ describe('DraftIQ pages (Phase 2 preview)', () => {
     expect(screen.getByRole('heading', { name: 'Alex Corrected' })).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
+
+  it('parses, lets users move skills, edits, and saves a job description on /jobs', async () => {
+    const user = userEvent.setup();
+    renderRoute('/jobs');
+
+    await user.click(screen.getAllByRole('button', { name: /Add Job/i })[0]);
+    await user.type(screen.getByLabelText('Job title'), 'Platform Python Engineer');
+    await user.type(screen.getByLabelText('Company'), 'DemoCo');
+    await user.type(
+      screen.getByLabelText('Pasted job description'),
+      'Requirements:\n- 3+ years experience with JS, Python, FastAPI.\nPreferred:\n- Docker is a plus.'
+    );
+
+    await user.click(screen.getByRole('button', { name: /Extract Details/i }));
+    expect(screen.getByText(/Review & Edit Extracted Details/i)).toBeInTheDocument();
+
+    // Move Docker from Preferred to Mandatory
+    await user.click(screen.getByRole('button', { name: 'Move to mandatory Docker' }));
+    await user.click(screen.getByRole('button', { name: /Save Job \(Local Preview\)/i }));
+
+    expect(screen.getAllByRole('heading', { name: 'Platform Python Engineer' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/Local Preview • User Reviewed/i)).toBeInTheDocument();
+  });
 });
