@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     # Authentication & Cross-Domain Cookie Settings
     jwt_secret_key: str = Field(default="dev-only-change-me-use-48-byte-random-secret")
-    jwt_algorithm: str = "HS256"
+    jwt_algorithm: Literal["HS256"] = "HS256"
     jwt_access_token_expire_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_expire_days: int = Field(default=7, ge=1, le=30)
     refresh_cookie_name: str = "draftiq_refresh"
@@ -53,6 +53,12 @@ class Settings(BaseSettings):
     rate_limit_upload_per_minute: int = 10
     rate_limit_parse_per_minute: int = 30
     rate_limit_analysis_per_minute: int = 20
+    rate_limit_account_delete_per_minute: int = 5
+
+    # Data Retention Policies (days)
+    retention_refresh_session_days: int = Field(default=7, ge=1, le=90)
+    retention_activity_days: int = Field(default=90, ge=7, le=365)
+    retention_failed_resume_days: int = Field(default=7, ge=1, le=90)
 
     # Resume Upload, Private Storage & OCR Pipeline (Phase 5)
     storage_backend: Literal["local", "s3"] = "local"
@@ -97,6 +103,8 @@ class Settings(BaseSettings):
                 or self.jwt_secret_key.startswith("dev-only-")
             ):
                 raise ValueError("Production requires a strong random JWT_SECRET_KEY (>= 32 chars).")
+            if "CHANGE_ME" in self.database_url:
+                raise ValueError("Production requires a real DATABASE_URL (not placeholder CHANGE_ME).")
             if not self.cookie_secure:
                 raise ValueError("Production requires COOKIE_SECURE=true.")
             if self.cookie_samesite == "none" and not self.cookie_secure:

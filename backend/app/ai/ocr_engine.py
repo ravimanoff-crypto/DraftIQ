@@ -9,6 +9,17 @@ from pathlib import Path
 from app.ai.pdf_errors import OcrFailedError, OcrUnavailableError
 
 _DEFAULT_WINDOWS_TESSERACT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+_MAX_OCR_PIXELS = 16_000_000  # ~16 MP cap prevents PDF decompression-bomb OOM
+
+
+def _safe_render_dpi(page, requested_dpi: int) -> int:
+    width_in = max(0.1, float(page.rect.width) / 72.0)
+    height_in = max(0.1, float(page.rect.height) / 72.0)
+    projected_pixels = (width_in * requested_dpi) * (height_in * requested_dpi)
+    if projected_pixels <= _MAX_OCR_PIXELS:
+        return requested_dpi
+    scale = (_MAX_OCR_PIXELS / projected_pixels) ** 0.5
+    return max(72, int(requested_dpi * scale))
 
 
 def resolve_tesseract_cmd(configured_path: str = "") -> str | None:
@@ -50,7 +61,8 @@ def ocr_pdf_page(page, *, tesseract_cmd: str = "", dpi: int = 200) -> str:
 
     pytesseract.pytesseract.tesseract_cmd = binary
     try:
-        pixmap = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, alpha=False)
+        effective_dpi = _safe_render_dpi(page, dpi)
+        pixmap = page.get_pixmap(dpi=effective_dpi, colorspace=pymupdf.csGRAY, alpha=False)
         image = Image.open(io.BytesIO(pixmap.tobytes("png")))
         text = pytesseract.image_to_string(image)
         return text or ""

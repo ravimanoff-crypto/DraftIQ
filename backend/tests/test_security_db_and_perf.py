@@ -490,3 +490,153 @@ def test_full_api_journey_end_to_end(client: TestClient, pg_session: Session, tm
         assert client.post("/api/v1/auth/logout", headers=CSRF_HEADERS).status_code == 204
     finally:
         client.app.dependency_overrides.pop(storage_dependency, None)
+
+
+# --- Phase 13: Upload Safety, JWT/Log Hardening, Account Deletion, Retention & Pagination ---
+
+
+def test_ocr_safe_render_dpi_caps_giant_page_bombs():
+    from types import SimpleNamespace
+    from app.ai.ocr_engine import _MAX_OCR_PIXELS, _safe_render_dpi
+
+    normal_a4 = SimpleNamespace(rect=SimpleNamespace(width=595, height=842))
+    assert _safe_render_dpi(normal_a4, 200) == 200
+
+    bomb_page = SimpleNamespace(rect=SimpleNamespace(width=10_000, height=10_000))
+    capped_dpi = _safe_render_dpi(bomb_page, 300)
+    assert capped_dpi < 300
+    px = ((10_000 / 72.0) * capped_dpi) ** 2
+    assert px <= _MAX_OCR_PIXELS * 1.05 or capped_dpi == 72
+
+
+def test_log_redaction_scrubs_raw_jwts_and_cloud_keys():
+    from app.core.logging import redact_text
+
+    fake_jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.abc123def456"
+    raw = f"tok={fake_jwt} llm_api_key=sk-test-1234 s3_secret_access_key=awssecret999"
+    cleaned = redact_text(raw)
+    assert "abc123def456" not in cleaned
+    assert "sk-test-1234" not in cleaned
+    assert "awssecret999" not in cleaned
+
+
+def test_production_config_rejects_placeholder_database_url():
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError):
+        Settings(
+            app_env="production",
+            jwt_secret_key="x" * 48,
+            cookie_secure=True,
+            database_url="postgresql+psycopg://draftiq_user:CHANGE_ME@localhost:5432/draftiq",
+        ).validate_production_safety()
+
+
+def test_account_deletion_removes_db_rows_and_private_pdf_files(
+    client: TestClient, pg_session: Session, tmp_path
+):
+    store = LocalStorageBackend(tmp_path)
+    client.app.dependency_overrides[storage_dependency] = lambda: store
+    try:
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={"email": "delme@example.com", "full_name": "Delete Me", "password": "StrongPass!2026"},
+        )
+        assert reg.status_code == 201
+        headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+        up = client.post(
+            "/api/v1/resumes/upload",
+            headers=headers,
+            files={"file": ("cv.pdf", build_single_column_pdf(), "application/pdf")},
+        )
+        assert up.status_code == 201
+        assert len(list(tmp_path.glob("*.pdf"))) == 1
+
+        # Wrong password rejected
+        wrong = client.request(
+            "DELETE", "/api/v1/auth/me", headers=headers, json={"password": "WrongPassword!1"}
+        )
+        assert wrong.status_code == 401
+        assert len(list(tmp_path.glob("*.pdf"))) == 1
+
+        # Correct password deletes user, cascades DB rows, removes PDF from disk
+        ok = client.request(
+            "DELETE", "/api/v1/auth/me", headers=headers, json={"password": "StrongPass!2026"}
+        )
+        assert ok.status_code == 200
+        assert ok.json()["deleted"] is True
+        assert ok.json()["storage_files_deleted"] == 1
+        assert list(tmp_path.glob("*.pdf")) == []
+        assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+    finally:
+        client.app.dependency_overrides.pop(storage_dependency, None)
+
+
+def test_retention_cleanup_endpoint_and_pagination_bounds(
+    client: TestClient, pg_session: Session, tmp_path
+):
+    from datetime import datetime, timedelta, timezone
+    from app.models.user import RefreshSession
+
+    store = LocalStorageBackend(tmp_path)
+    client.app.dependency_overrides[storage_dependency] = lambda: store
+    try:
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={"email": "ret@example.com", "full_name": "Ret User", "password": "StrongPass!2026"},
+        )
+        headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+        user = pg_session.scalar(select(User).where(User.email == "ret@example.com"))
+
+        # Non-admin denied retention endpoint
+        assert client.post("/api/v1/auth/admin/retention/cleanup", headers=headers).status_code == 403
+
+        # Pagination validation rejects limit > 200
+        assert client.get("/api/v1/resumes?limit=500", headers=headers).status_code == 422
+
+        # Seed expired session, old activity, and stale failed resume + file
+        old_ts = datetime.now(timezone.utc) - timedelta(days=120)
+        stale_key = f"{uuid4().hex}.pdf"
+        store.save(stale_key, b"%PDF-1.4\n")
+        pg_session.add(
+            RefreshSession(
+                user_id=user.id,
+                family_id=uuid4(),
+                token_hash="a" * 64,
+                expires_at=old_ts,
+            )
+        )
+        pg_session.add(
+            UserActivity(
+                user_id=user.id,
+                action="old.event",
+                status_code=200,
+                request_id="req_old",
+                created_at=old_ts,
+            )
+        )
+        pg_session.add(
+            Resume(
+                user_id=user.id,
+                original_filename="failed.pdf",
+                storage_key=stale_key,
+                file_size_bytes=9,
+                status="failed",
+                updated_at=old_ts,
+            )
+        )
+        user.role = "admin"
+        pg_session.commit()
+
+        cleaned = client.post("/api/v1/auth/admin/retention/cleanup", headers=headers)
+        assert cleaned.status_code == 200
+        data = cleaned.json()
+        assert data["deleted_refresh_sessions"] >= 1
+        assert data["deleted_activity_rows"] >= 1
+        assert data["deleted_failed_resumes"] == 1
+        assert data["deleted_storage_files"] == 1
+        assert not store.exists(stale_key)
+    finally:
+        client.app.dependency_overrides.pop(storage_dependency, None)
+

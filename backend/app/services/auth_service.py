@@ -17,7 +17,9 @@ from app.core.security import (
     hash_refresh_token,
     verify_password,
 )
+from app.models.resume import Resume
 from app.models.user import RefreshSession, User
+from app.services.storage_service import StorageBackend, get_storage_backend
 
 # Dummy Argon2 hash verified when email does not exist to reduce timing enumeration.
 _DUMMY_PASSWORD_HASH = hash_password("DummyTimingGuard!2026")
@@ -230,3 +232,45 @@ def revoke_refresh_token(db: Session, *, raw_token: str | None) -> uuid.UUID | N
         session_row.revoked_at = _utcnow()
         db.commit()
     return session_row.user_id
+
+
+def delete_user_account(
+    db: Session,
+    *,
+    user: User,
+    password: str,
+    storage: StorageBackend | None = None,
+    settings: Settings | None = None,
+) -> dict[str, int]:
+    """Password-confirmed self-service account deletion removing DB rows and private stored files."""
+    if not verify_password(password, user.password_hash):
+        raise AppError(
+            status_code=401,
+            code="INVALID_CREDENTIALS",
+            message="Password confirmation failed.",
+        )
+
+    cfg = settings or get_settings()
+    store = storage or get_storage_backend(cfg)
+
+    storage_keys = list(
+        db.scalars(select(Resume.storage_key).where(Resume.user_id == user.id)).all()
+    )
+    # Deleting User cascades resumes, refresh_sessions, job_descriptions, analysis_results,
+    # and user-owned recommendations; user_activity.user_id is SET NULL by FK constraint.
+    db.delete(user)
+    db.commit()
+
+    files_deleted = 0
+    file_errors = 0
+    for key in storage_keys:
+        try:
+            store.delete(key)
+            files_deleted += 1
+        except Exception:
+            file_errors += 1
+
+    return {
+        "storage_files_deleted": files_deleted,
+        "storage_delete_errors": file_errors,
+    }

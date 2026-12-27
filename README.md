@@ -2,7 +2,7 @@
 
 DraftIQ is a full-stack web application that lets a user upload a PDF resume, extract structured information and skills, compare it against job descriptions, inspect an explainable match score, review skill gaps, and follow recommended learning paths.
 
-> **Current status:** **Phase 12 (QA Audit, Bug Fixes & Hardening)** is complete (`29/29` Vitest passing, Vite build `330ms` with `363.24 kB` entry chunk and `0` warnings, `0` prod npm vulnerabilities, responsive browser QA passed). **Backend `pytest` (`68` collected cases), `alembic upgrade head`, NLP eval, and live backend-connected E2E journey await installation of Python 3.12, PostgreSQL, and Tesseract OCR**. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Current status:** **Phase 13 (Security, Privacy, Retention & Performance Review)** is complete (`30/30` Vitest passing, Vite build `367ms`, full `npm.cmd audit` `0` vulnerabilities, account deletion + retention + upload DoS guards + query pagination implemented). **Backend `pytest` (`73` collected cases), `pip-audit`, live `p50`/`p95` timings, and `alembic upgrade head` await installation of Python 3.12, PostgreSQL, and Tesseract OCR**. See [docs/PHASE_13_REPORT.md](docs/PHASE_13_REPORT.md) and [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ---
 
@@ -79,6 +79,7 @@ DraftIQ/
 - [Architectural Trade-Offs](docs/architecture-tradeoffs.md) — file storage, background processing, and token storage decisions
 - [Feature Traceability Matrix](docs/feature-matrix.md) — maps every feature to endpoints, tables, backend/frontend modules, and tests
 - [Phase 12 Test & QA Audit Report](docs/TEST_REPORT.md) — coverage matrix, fixes applied, real command outputs, and open environment blockers
+- [Phase 13 Security, Retention & Performance Report](docs/PHASE_13_REPORT.md) — findings by severity, before/after results, and open runtime benchmark blockers
 - [Architecture Overview](docs/architecture.md) — what each folder does and why layers stay separate
 - [Skill-Gap Roadmap & Verified Resources](docs/learning-roadmap.md) — mandatory/preferred ranking, prerequisite order, live-verified docs links, optional LLM layer
 - [Hybrid Matching Engine](docs/matching-engine.md) — pure 5-component scoring weights, related-skill partial credit, rescaling & singleton embedder

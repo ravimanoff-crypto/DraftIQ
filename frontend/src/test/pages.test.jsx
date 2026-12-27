@@ -16,6 +16,7 @@ vi.mock('../api/services', () => ({
     logout: vi.fn(),
     me: vi.fn(),
     updateMe: vi.fn(),
+    deleteMe: vi.fn(),
   },
   resumesApi: {
     list: vi.fn(),
@@ -448,6 +449,26 @@ describe('Phase 10 & 12 DraftIQ frontend test suite', () => {
 
     await user.click(screen.getByRole('button', { name: /Sign out/i }));
     await waitFor(() => expect(authApi.logout).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('Sign in to DraftIQ')).toBeInTheDocument());
+  });
+
+  it('ProfilePage deletes account only after password confirmation modal', async () => {
+    authApi.deleteMe.mockRejectedValueOnce({
+      response: { data: { error: { code: 'INVALID_CREDENTIALS', message: 'Password confirmation failed.' } } },
+    });
+    const user = userEvent.setup();
+    renderApp('/profile');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Delete Account/i })).toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: /Delete Account/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Current password/i), 'WrongPass1!');
+    await user.click(within(dialog).getByRole('button', { name: /Permanently Delete Account/i }));
+    expect(await within(dialog).findByText(/Password confirmation failed/i)).toBeInTheDocument();
+
+    authApi.deleteMe.mockResolvedValueOnce({ deleted: true, storage_files_deleted: 1 });
+    await user.click(within(dialog).getByRole('button', { name: /Permanently Delete Account/i }));
+    await waitFor(() => expect(authApi.deleteMe).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByText('Sign in to DraftIQ')).toBeInTheDocument());
   });
 

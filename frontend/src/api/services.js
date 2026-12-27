@@ -16,6 +16,8 @@ export const authApi = {
     apiClient.post('/auth/logout', undefined, { _skipAuthRefresh: true }).then((r) => r.data),
   me: () => apiClient.get('/auth/me').then((r) => r.data),
   updateMe: (payload) => apiClient.patch('/auth/me', payload).then((r) => r.data),
+  deleteMe: (password) =>
+    apiClient.delete('/auth/me', { data: { password } }).then((r) => r.data),
 };
 
 export const resumesApi = {

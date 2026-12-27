@@ -8,9 +8,10 @@ import re
 _SENSITIVE_PATTERNS = [
     re.compile(r"(Bearer\s+)[A-Za-z0-9\-._~+/]+=*", re.IGNORECASE),
     re.compile(
-        r"((?:password|password_hash|token|access_token|refresh_token|jwt|secret|authorization|cookie|set-cookie|database_url)\s*[:=]\s*)([^\s,;'\"]+)",
+        r"((?:password|password_hash|token|access_token|refresh_token|jwt|secret|secret_key|api_key|llm_api_key|s3_secret_access_key|authorization|cookie|set-cookie|database_url)\s*[:=]\s*)([^\s,;'\"]+)",
         re.IGNORECASE,
     ),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
     re.compile(r"(draftiq_refresh=)[^;\s]+", re.IGNORECASE),
 ]
 
@@ -33,7 +34,12 @@ _BLOCKED_ATTRS = frozenset(
 def redact_text(value: str) -> str:
     redacted = value
     for pattern in _SENSITIVE_PATTERNS:
-        redacted = pattern.sub(r"\1[REDACTED]", redacted)
+        if pattern.groups >= 2:
+            redacted = pattern.sub(r"\1[REDACTED]", redacted)
+        elif pattern.groups == 1:
+            redacted = pattern.sub(r"\1[REDACTED]", redacted)
+        else:
+            redacted = pattern.sub("[REDACTED_JWT]", redacted)
     return redacted
 
 

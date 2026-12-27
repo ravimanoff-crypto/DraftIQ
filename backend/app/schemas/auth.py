@@ -75,3 +75,8 @@ class RefreshResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_in_seconds: int
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    model_config = ConfigDict(extra="forbid")

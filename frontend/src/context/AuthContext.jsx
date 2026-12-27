@@ -71,6 +71,13 @@ export function AuthProvider({ children }) {
     return updated;
   }, []);
 
+  const deleteAccount = useCallback(async (password) => {
+    const result = await authApi.deleteMe(password);
+    setAccessToken(null);
+    setUser(null);
+    return result;
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -80,8 +87,9 @@ export function AuthProvider({ children }) {
       login,
       logout,
       updateProfile,
+      deleteAccount,
     }),
-    [user, isBootstrapping, register, login, logout, updateProfile]
+    [user, isBootstrapping, register, login, logout, updateProfile, deleteAccount]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

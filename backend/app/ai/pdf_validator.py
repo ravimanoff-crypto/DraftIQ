@@ -90,8 +90,10 @@ def validate_pdf_bytes(
             raise CorruptPdfError()
         if page_count > max_pages:
             raise TooManyPagesError(page_count=page_count, max_pages=max_pages)
-        # Touch first page metadata to catch severely truncated/broken cross-reference tables.
-        _ = doc.load_page(0).rect
+        # Touch first page metadata to catch broken xref tables or extreme rendering-bomb dimensions.
+        first_rect = doc.load_page(0).rect
+        if not (0 < first_rect.width <= 10_000 and 0 < first_rect.height <= 10_000):
+            raise CorruptPdfError()
     except (EncryptedPdfError, CorruptPdfError, TooManyPagesError):
         raise
     except Exception as exc:

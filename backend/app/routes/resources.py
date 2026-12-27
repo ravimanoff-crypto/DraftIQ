@@ -7,11 +7,12 @@ import uuid as _uuid_mod
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 import io
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.core.config import get_settings
 from app.core.database import get_db
@@ -114,12 +115,25 @@ async def upload_resume_pdf(
             limit=settings.rate_limit_upload_per_minute,
             window_seconds=60,
         )
+        rate_limiter.check(
+            key=f"upload:user:{current_user.id}",
+            limit=settings.rate_limit_upload_per_minute,
+            window_seconds=60,
+        )
 
     # Read at most max_bytes + 1 so oversized uploads cannot exhaust memory.
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
+    declared_len = request.headers.get("content-length")
+    if declared_len and declared_len.isdigit() and int(declared_len) > max_bytes + (1024 * 1024):
+        raise AppError(
+            status_code=413,
+            code="FILE_TOO_LARGE",
+            message=f"File exceeds the {settings.max_upload_size_mb} MB upload limit.",
+        )
     raw_bytes = await file.read(max_bytes + 1)
 
-    row = upload_and_process_resume(
+    row = await run_in_threadpool(
+        upload_and_process_resume,
         db,
         user_id=current_user.id,
         filename=file.filename,
@@ -172,13 +186,18 @@ def create_resume(
 
 @router.get("/resumes", response_model=list[ResumeResponse])
 def list_resumes(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[ResumeResponse]:
     rows = db.scalars(
         select(Resume)
+        .options(defer(Resume.extracted_text), defer(Resume.sections_json))
         .where(Resume.user_id == current_user.id)
         .order_by(Resume.created_at.desc())
+        .limit(limit)
+        .offset(offset)
     ).all()
     return [ResumeResponse.model_validate(r) for r in rows]
 
@@ -450,6 +469,8 @@ def create_job(
 @router.get("/job-descriptions", response_model=list[JobResponse])
 def list_jobs(
     include_samples: bool = True,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[JobResponse]:
@@ -463,7 +484,9 @@ def list_jobs(
         )
     else:
         stmt = stmt.where(JobDescription.owner_user_id == current_user.id)
-    rows = db.scalars(stmt.order_by(JobDescription.created_at.desc())).all()
+    rows = db.scalars(
+        stmt.order_by(JobDescription.created_at.desc()).limit(limit).offset(offset)
+    ).all()
     return [JobResponse.model_validate(r) for r in rows]
 
 
@@ -641,6 +664,8 @@ def run_analysis(
 
 @router.get("/analysis-results", response_model=list[AnalysisResultResponse])
 def list_analysis_results(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[AnalysisResultResponse]:
@@ -648,6 +673,8 @@ def list_analysis_results(
         select(AnalysisResult)
         .where(AnalysisResult.user_id == current_user.id)
         .order_by(AnalysisResult.created_at.desc())
+        .limit(limit)
+        .offset(offset)
     ).all()
     return [AnalysisResultResponse.model_validate(r) for r in rows]
 
@@ -754,6 +781,8 @@ def delete_analysis_result(
 @router.get("/recommendations", response_model=list[RecommendationResponse])
 def list_recommendations(
     analysis_result_id: UUID | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[RecommendationResponse]:
@@ -765,7 +794,9 @@ def list_recommendations(
     )
     if analysis_result_id is not None:
         stmt = stmt.where(Recommendation.analysis_result_id == analysis_result_id)
-    rows = db.scalars(stmt.order_by(Recommendation.priority_score.desc())).all()
+    rows = db.scalars(
+        stmt.order_by(Recommendation.priority_score.desc()).limit(limit).offset(offset)
+    ).all()
     return [RecommendationResponse.model_validate(r) for r in rows]
 
 
