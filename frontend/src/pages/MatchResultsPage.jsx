@@ -73,20 +73,26 @@ export function MatchResultsPage() {
       setAnalyses(a || []);
       setSelectedResumeId((prev) => prev || completed[0]?.id || '');
       setSelectedJobId((prev) => prev || j?.[0]?.id || '');
-      const chosen = activeIdParam
-        ? (a || []).find((x) => x.id === activeIdParam)
-        : (a || [])[0];
-      setActive(chosen || null);
     } catch (err) {
       setError(normalizeApiError(err));
     } finally {
       setLoading(false);
     }
-  }, [activeIdParam]);
+  }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!analyses.length) return;
+    if (activeIdParam) {
+      const match = analyses.find((x) => x.id === activeIdParam);
+      if (match) setActive(match);
+    } else {
+      setActive((prev) => prev || analyses[0]);
+    }
+  }, [activeIdParam, analyses]);
 
   const handleRunMatch = async () => {
     if (!selectedResumeId || !selectedJobId) return;
@@ -99,7 +105,7 @@ export function MatchResultsPage() {
       });
       setAnalyses((p) => [result, ...p]);
       setActive(result);
-      setParams({ id: result.id });
+      setParams({ id: result.id }, { replace: true });
       showToast({
         variant: 'success',
         title: 'Match complete',

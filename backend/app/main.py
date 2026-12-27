@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 
@@ -15,6 +16,7 @@ from app.core.logging import configure_logging
 from app.routes import auth, health, resources
 
 logger = logging.getLogger("draftiq.http")
+_SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 
 def create_app() -> FastAPI:
@@ -40,7 +42,12 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def request_context_middleware(request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID") or f"req_{uuid.uuid4().hex[:16]}"
+        incoming_id = request.headers.get("X-Request-ID", "")
+        request_id = (
+            incoming_id
+            if _SAFE_REQUEST_ID_RE.match(incoming_id)
+            else f"req_{uuid.uuid4().hex[:16]}"
+        )
         request.state.request_id = request_id
         started = time.perf_counter()
 
@@ -51,6 +58,9 @@ def create_app() -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if settings.app_env == "production":
+            response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
 
         logger.info(
             "method=%s path=%s status=%s duration_ms=%s request_id=%s",

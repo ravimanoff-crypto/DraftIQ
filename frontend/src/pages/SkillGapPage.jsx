@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, BookOpen, XCircle } from 'lucide-react';
 import {
   Bar,
@@ -17,6 +17,7 @@ import { analysisApi } from '../api/services';
 import { normalizeApiError } from '../api/client';
 
 export function SkillGapPage() {
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -106,9 +107,7 @@ export function SkillGapPage() {
           title="No skill gaps to display"
           description="Run a resume-to-job match first to calculate prioritized gaps."
           actionLabel="Go to Match Results"
-          onAction={() => {
-            window.location.href = '/matches';
-          }}
+          onAction={() => navigate('/matches')}
         />
       ) : (
         <div className="space-y-6">

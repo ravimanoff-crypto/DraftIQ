@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, ExternalLink } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { Button, Card, EmptyState, ErrorState, Skeleton, StatusBadge } from '../components';
@@ -7,6 +7,7 @@ import { analysisApi } from '../api/services';
 import { normalizeApiError } from '../api/client';
 
 export function LearningRecommendationsPage() {
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -57,9 +58,7 @@ export function LearningRecommendationsPage() {
           title="No learning roadmap yet"
           description="Run a resume-to-job match first to generate your personalized roadmap."
           actionLabel="Go to Match Results"
-          onAction={() => {
-            window.location.href = '/matches';
-          }}
+          onAction={() => navigate('/matches')}
         />
       ) : (
         <div className="space-y-6">

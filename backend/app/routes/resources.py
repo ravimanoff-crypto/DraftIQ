@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-import uuid
+import re
+import uuid as _uuid_mod
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
@@ -56,6 +58,11 @@ router = APIRouter(tags=["resources"])
 
 def _req_id(request: Request) -> str:
     return getattr(request.state, "request_id", "unknown")
+
+
+def _safe_attachment_filename(raw_name: str, fallback: str = "resume.pdf") -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9._ -]", "", raw_name.replace("\\", "/").split("/")[-1]).strip()
+    return cleaned[:120] or fallback
 
 
 def _not_found(entity: str) -> AppError:
@@ -143,7 +150,7 @@ def create_resume(
     row = Resume(
         user_id=current_user.id,
         original_filename=payload.original_filename.strip(),
-        storage_key=f"{uuid.uuid4()}.pdf",
+        storage_key=f"{_uuid_mod.uuid4()}.pdf",
         file_size_bytes=payload.file_size_bytes,
         mime_type=payload.mime_type,
         status="uploaded",
@@ -217,7 +224,7 @@ def download_resume_file(
     if row is None:
         raise _not_found("resume")
     pdf_bytes = storage.read(row.storage_key)
-    safe_download_name = row.original_filename.replace('"', "").replace("\r", "").replace("\n", "")
+    safe_download_name = _safe_attachment_filename(row.original_filename)
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
         media_type="application/pdf",
@@ -378,9 +385,17 @@ def delete_resume(
 @router.post("/job-descriptions/parse")
 def parse_job_preview(
     payload: JobParseRequest,
+    request: Request,
     _current_user: User = Depends(get_current_user),
 ) -> dict:
     """Preview extracted JD fields without saving so the user can review and edit first."""
+    settings = get_settings()
+    if settings.rate_limit_enabled:
+        rate_limiter.check(
+            key=f"parse:ip:{get_client_ip(request)}",
+            limit=settings.rate_limit_parse_per_minute,
+            window_seconds=60,
+        )
     return extract_job_structured_data(
         title=payload.title,
         company=payload.company,
@@ -586,6 +601,13 @@ def run_analysis(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AnalysisResultResponse:
+    settings = get_settings()
+    if settings.rate_limit_enabled:
+        rate_limiter.check(
+            key=f"analysis:user:{current_user.id}",
+            limit=settings.rate_limit_analysis_per_minute,
+            window_seconds=60,
+        )
     resume = db.scalar(
         select(Resume).where(Resume.id == payload.resume_id, Resume.user_id == current_user.id)
     )
@@ -671,7 +693,7 @@ def get_analysis_roadmap(
 @router.get("/analysis-results/{result_id}/export")
 def export_analysis_result(
     result_id: UUID,
-    format: str = "md",
+    format: Literal["md", "json"] = "md",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -686,18 +708,25 @@ def export_analysis_result(
         return Response(
             content=AnalysisResultResponse.model_validate(row).model_dump_json(indent=2),
             media_type="application/json",
-            headers={"Content-Disposition": f'attachment; filename="draftiq-analysis-{row.id}.json"'},
+            headers={
+                "Content-Disposition": f'attachment; filename="draftiq-analysis-{row.id}.json"',
+                "X-Content-Type-Options": "nosniff",
+            },
         )
     return Response(
         content=format_analysis_markdown(row),
         media_type="text/markdown; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="draftiq-analysis-{row.id}.md"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="draftiq-analysis-{row.id}.md"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 
 @router.delete("/analysis-results/{result_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_analysis_result(
     result_id: UUID,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -710,6 +739,15 @@ def delete_analysis_result(
         raise _not_found("analysis result")
     db.delete(row)
     db.commit()
+    record_activity(
+        db,
+        action="analysis.delete",
+        status_code=204,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="analysis_result",
+        resource_id=result_id,
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -754,6 +792,7 @@ def get_recommendation(
 @router.delete("/recommendations/{rec_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_recommendation(
     rec_id: UUID,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
@@ -770,4 +809,13 @@ def delete_recommendation(
         raise _not_found("recommendation")
     db.delete(row)
     db.commit()
+    record_activity(
+        db,
+        action="recommendation.delete",
+        status_code=204,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="recommendation",
+        resource_id=rec_id,
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)

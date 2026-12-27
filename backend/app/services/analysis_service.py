@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 from uuid import UUID
 
@@ -17,6 +16,7 @@ from app.ai.matcher import score_resume_job_match
 from app.ai.matching_config import MatchingConfig
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
+from app.core.slug import slugify_skill
 from app.models.analysis import AnalysisResult, Recommendation
 from app.models.job import JobDescription
 from app.models.resume import Resume
@@ -25,7 +25,7 @@ from app.services.resume_service import run_nlp_extraction
 
 
 def _slugify(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")[:100] or "custom-skill"
+    return slugify_skill(value)
 
 
 def _ensure_skill_id(db: Session, slug: str, name: str, category: str) -> UUID:

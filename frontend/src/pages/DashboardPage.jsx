@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Briefcase, FileText, Target, Upload } from 'lucide-react';
 import {
   Bar,
@@ -25,6 +25,7 @@ import { analysisApi, jobsApi, resumesApi } from '../api/services';
 import { normalizeApiError } from '../api/client';
 
 export function DashboardPage() {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [resumes, setResumes] = useState([]);
@@ -196,9 +197,7 @@ export function DashboardPage() {
                   title="No match runs yet"
                   description="Upload a resume, save a job description, and run your first match."
                   actionLabel="Go to Match Results"
-                  onAction={() => {
-                    window.location.href = '/matches';
-                  }}
+                  onAction={() => navigate('/matches')}
                 />
               ) : (
                 <div className="h-64 w-full min-w-0">

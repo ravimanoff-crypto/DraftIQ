@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from decimal import Decimal
 from uuid import UUID
 
@@ -10,13 +9,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.ai.job_nlp import extract_job_structured_data
+from app.core.slug import slugify_skill
 from app.models.job import JobDescription, JobSkill
 from app.models.skill import Skill
 
 
 def _slugify(value: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
-    return slug[:100] or "custom-skill"
+    return slugify_skill(value)
 
 
 def sync_job_skills(

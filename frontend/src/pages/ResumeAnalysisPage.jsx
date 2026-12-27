@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Download,
@@ -23,8 +23,10 @@ import {
 } from '../components';
 import { resumesApi } from '../api/services';
 import { normalizeApiError } from '../api/client';
+import { slugifySkill } from '../utils/slug';
 
 export function ResumeAnalysisPage() {
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { showToast } = useToast();
 
@@ -139,13 +141,13 @@ export function ResumeAnalysisPage() {
       await resumesApi.correctExtraction(detail.id, {
         contact: draftContact,
         technical_skills: draftTechSkills.map((s) => ({
-          slug: s.slug || s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          slug: s.slug || slugifySkill(s.name),
           name: s.name,
           category: s.category || 'other',
           kind: 'technical',
         })),
         soft_skills: draftSoftSkills.map((s) => ({
-          slug: s.slug || s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          slug: s.slug || slugifySkill(s.name),
           name: s.name,
           category: s.category || 'soft_skill',
           kind: 'soft',
@@ -164,7 +166,7 @@ export function ResumeAnalysisPage() {
   const handleAddSkill = () => {
     const val = newSkill.trim();
     if (!val) return;
-    const slug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const slug = slugifySkill(val);
     const item = {
       slug,
       name: val,
@@ -250,9 +252,7 @@ export function ResumeAnalysisPage() {
           title="No resumes uploaded yet"
           description="Upload a PDF resume to inspect extracted contact info, skills, and sections."
           actionLabel="Upload Resume"
-          onAction={() => {
-            window.location.href = '/resumes/upload';
-          }}
+          onAction={() => navigate('/resumes/upload')}
         />
       ) : (
         <div className="space-y-6">

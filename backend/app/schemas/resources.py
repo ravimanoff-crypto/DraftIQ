@@ -14,6 +14,7 @@ class ResumeCreateRequest(BaseModel):
     original_filename: str = Field(min_length=1, max_length=255)
     file_size_bytes: int = Field(default=0, ge=0)
     mime_type: str = Field(default="application/pdf", max_length=100)
+    model_config = ConfigDict(extra="forbid")
 
 
 class ResumeUpdateRequest(BaseModel):
@@ -91,6 +92,7 @@ class JobParseRequest(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     company: str | None = Field(default=None, max_length=160)
     raw_description: str = Field(min_length=20, max_length=20000)
+    model_config = ConfigDict(extra="forbid")
 
 
 class JobSkillReviewInput(BaseModel):
@@ -114,6 +116,7 @@ class JobCreateRequest(BaseModel):
     responsibilities: list[str] | None = None
     certifications: list[dict] | None = None
     keywords: list[str] | None = None
+    model_config = ConfigDict(extra="forbid")
 
 
 class JobUpdateRequest(BaseModel):
@@ -151,6 +154,7 @@ class JobResponse(BaseModel):
 class AnalysisRunRequest(BaseModel):
     resume_id: UUID
     job_description_id: UUID
+    model_config = ConfigDict(extra="forbid")
 
 
 class AnalysisResultResponse(BaseModel):

@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     rate_limit_login_email_per_minute: int = 5
     rate_limit_refresh_per_minute: int = 30
     rate_limit_upload_per_minute: int = 10
+    rate_limit_parse_per_minute: int = 30
+    rate_limit_analysis_per_minute: int = 20
 
     # Resume Upload, Private Storage & OCR Pipeline (Phase 5)
     storage_backend: Literal["local", "s3"] = "local"

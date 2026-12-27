@@ -23,8 +23,8 @@ from app.ai.section_parser import parse_resume_sections
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 from decimal import Decimal
-import re
 from sqlalchemy import delete, select
+from app.core.slug import slugify_skill
 from app.ai.resume_nlp import extract_resume_structured_data
 from app.ai.skill_extractor import load_skill_taxonomy
 from app.models.resume import Resume, ResumeSkill
@@ -187,8 +187,7 @@ def build_resume_preview(resume: Resume, *, max_chars: int = 2000) -> dict:
 
 
 def _slugify(value: str) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
-    return slug[:100] or "custom-skill"
+    return slugify_skill(value)
 
 
 def _sync_resume_skills_table(

@@ -22,6 +22,7 @@ import {
 } from '../components';
 import { jobsApi } from '../api/services';
 import { normalizeApiError } from '../api/client';
+import { slugifySkill } from '../utils/slug';
 
 function EditableSkillList({ title, items, variant, onMove, moveLabel, onAdd, onRemove }) {
   const [draft, setDraft] = useState('');
@@ -29,7 +30,7 @@ function EditableSkillList({ title, items, variant, onMove, moveLabel, onAdd, on
     const val = draft.trim();
     if (!val) return;
     onAdd({
-      slug: val.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      slug: slugifySkill(val),
       name: val,
       category: 'other',
       kind: 'technical',
