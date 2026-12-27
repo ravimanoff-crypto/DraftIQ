@@ -135,6 +135,68 @@ describe('Phase 10 & 12 DraftIQ frontend test suite', () => {
     await waitFor(() => expect(screen.getByText('No match runs yet')).toBeInTheDocument());
   });
 
+  it('Dashboard renders floating career workspace cards, filters, drawer, bookmarks, and modals', async () => {
+    jobsApi.list.mockResolvedValue([
+      {
+        id: 'j1',
+        title: 'Senior UI Designer',
+        company: 'Amazon',
+        location: 'Remote',
+        experience_level: 'senior',
+        raw_description: 'Full time remote role. $100K - $130K. Figma and React.',
+        created_at: '2026-12-27T00:00:00Z',
+        is_sample: true,
+        parsed_json: {
+          mandatory_skills: [{ slug: 'figma', name: 'Figma' }],
+          preferred_skills: [{ slug: 'react', name: 'React' }],
+        },
+      },
+      {
+        id: 'j2',
+        title: 'Backend Engineer',
+        company: 'Acme',
+        location: 'New York',
+        experience_level: 'mid',
+        raw_description: 'Hybrid role in NYC. Python and FastAPI.',
+        created_at: '2026-12-26T00:00:00Z',
+        is_sample: false,
+        parsed_json: {
+          mandatory_skills: [{ slug: 'python', name: 'Python' }],
+          preferred_skills: [],
+        },
+      },
+    ]);
+
+    const user = userEvent.setup();
+    renderApp('/dashboard');
+    await waitFor(() => expect(screen.getByText('Welcome back, Test')).toBeInTheDocument());
+    expect(screen.getByText('Senior UI Designer')).toBeInTheDocument();
+    expect(screen.getByText('Backend Engineer')).toBeInTheDocument();
+    expect(screen.getByText('$100K - $130K')).toBeInTheDocument();
+
+    // Filter by Remote work mode chip
+    await user.click(screen.getByRole('button', { name: 'Remote' }));
+    expect(screen.getByText('Senior UI Designer')).toBeInTheDocument();
+    expect(screen.queryByText('Backend Engineer')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Reset all' }));
+    expect(screen.getByText('Backend Engineer')).toBeInTheDocument();
+
+    // Open Job Details slide-over drawer
+    await user.click(screen.getAllByRole('button', { name: 'Details' })[0]);
+    const drawer = await screen.findByRole('dialog');
+    expect(within(drawer).getByText('AI Resume Compatibility')).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: 'Close job details' }));
+
+    // Open Mock Interview & About modals
+    await user.click(screen.getByRole('button', { name: 'Mock Interview' }));
+    expect(await screen.findByText('Mock Interview Prep')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+
+    await user.click(screen.getByRole('button', { name: 'About' }));
+    expect(await screen.findByText('About DraftIQ')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+  });
+
   it('Dashboard navigates via SPA router without full reload and renders ErrorState on API failure', async () => {
     const user = userEvent.setup();
     renderApp('/dashboard');

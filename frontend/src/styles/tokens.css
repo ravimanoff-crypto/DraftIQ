@@ -9,6 +9,13 @@
   --color-surface-elevated: #ffffff;
   --color-text: #0a0a0a;
   --color-border: #e5e5e5;
+  --color-backdrop-top: #dcdee2;
+  --color-backdrop-bottom: #c9ccd2;
+  --color-shell: #ececef;
+  --color-card-dark: #141416;
+  --color-card-dark-text: #f5f5f5;
+  --color-card-dark-muted: #a3a3a3;
+  --color-card-dark-border: #2a2a2a;
 
   /* Neutral gray scale — all achromatic, WCAG AA verified */
   --color-text-muted: #525252;
@@ -67,6 +74,13 @@
   --color-surface-elevated: #171717;
   --color-text: #f5f5f5;
   --color-border: #2a2a2a;
+  --color-backdrop-top: #09090a;
+  --color-backdrop-bottom: #000000;
+  --color-shell: #0e0e10;
+  --color-card-dark: #f5f5f5;
+  --color-card-dark-text: #0a0a0a;
+  --color-card-dark-muted: #404040;
+  --color-card-dark-border: #e5e5e5;
 
   /* Neutral gray scale — all achromatic, WCAG AA verified */
   --color-text-muted: #a3a3a3;
