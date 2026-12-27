@@ -22,6 +22,7 @@ from app.models.user import User
 from app.routes.deps import get_current_user
 from app.schemas.resources import (
     AnalysisResultResponse,
+    ExtractionCorrectionRequest,
     JobCreateRequest,
     JobResponse,
     JobUpdateRequest,
@@ -31,12 +32,16 @@ from app.schemas.resources import (
     ResumePreviewResponse,
     ResumeResponse,
     ResumeUpdateRequest,
+    TaxonomySkillResponse,
 )
 from app.services.activity_service import record_activity
 from app.services.resume_service import (
+    apply_extraction_corrections,
     build_resume_preview,
     delete_resume_and_storage,
     reprocess_resume,
+    run_nlp_extraction,
+    search_taxonomy_skills,
     upload_and_process_resume,
 )
 from app.services.storage_service import StorageBackend, storage_dependency
@@ -242,6 +247,70 @@ def reprocess_resume_endpoint(
         resource_id=row.id,
     )
     return _to_resume_detail(updated)
+
+
+@router.post("/resumes/{resume_id}/extract")
+def extract_resume_nlp_endpoint(
+    resume_id: UUID,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    row = db.scalar(
+        select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
+    )
+    if row is None:
+        raise _not_found("resume")
+    structured = run_nlp_extraction(db, resume=row)
+    record_activity(
+        db,
+        action="resume.nlp_extract",
+        status_code=200,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="resume",
+        resource_id=row.id,
+    )
+    return structured
+
+
+@router.patch("/resumes/{resume_id}/extraction")
+def correct_resume_extraction_endpoint(
+    resume_id: UUID,
+    payload: ExtractionCorrectionRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    row = db.scalar(
+        select(Resume).where(Resume.id == resume_id, Resume.user_id == current_user.id)
+    )
+    if row is None:
+        raise _not_found("resume")
+    updated = apply_extraction_corrections(
+        db,
+        resume=row,
+        patch=payload.model_dump(exclude_unset=True),
+    )
+    record_activity(
+        db,
+        action="resume.extraction.corrected",
+        status_code=200,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="resume",
+        resource_id=row.id,
+    )
+    return updated
+
+
+@router.get("/skills", response_model=list[TaxonomySkillResponse])
+def list_taxonomy_skills(
+    q: str = "",
+    category: str = "",
+    _current_user: User = Depends(get_current_user),
+) -> list[TaxonomySkillResponse]:
+    return [TaxonomySkillResponse(**item) for item in search_taxonomy_skills(query=q, category=category)]
 
 
 @router.patch("/resumes/{resume_id}", response_model=ResumeResponse)

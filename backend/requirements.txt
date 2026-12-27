@@ -24,3 +24,7 @@ python-multipart==0.0.37
 PyMuPDF==2.3
 pytesseract==0.3.13
 Pillow==13.0.0
+
+# Phase 6: Standalone NLP skill & entity extraction
+# Install matching model after pip install: python -m spacy download en_core_web_sm
+spacy==3.8.0

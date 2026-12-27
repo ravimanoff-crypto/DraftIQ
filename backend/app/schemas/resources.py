@@ -60,6 +60,33 @@ class ResumePreviewResponse(BaseModel):
     updated_at: datetime
 
 
+class ManualSkillInput(BaseModel):
+    slug: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=120)
+    category: str = Field(default="other", max_length=64)
+    kind: Literal["technical", "soft"] = "technical"
+
+
+class ExtractionCorrectionRequest(BaseModel):
+    contact: dict[str, str | None] | None = None
+    technical_skills: list[ManualSkillInput] | None = None
+    soft_skills: list[ManualSkillInput] | None = None
+    education: list[dict] | None = None
+    experience: list[dict] | None = None
+    projects: list[dict] | None = None
+    certifications: list[dict] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class TaxonomySkillResponse(BaseModel):
+    slug: str
+    name: str
+    category: str
+    kind: Literal["technical", "soft"]
+    synonyms: list[str]
+
+
 class JobCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     company: str | None = Field(default=None, max_length=160)

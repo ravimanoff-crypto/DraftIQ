@@ -2,7 +2,7 @@
 
 DraftIQ is a full-stack web application that lets a user upload a PDF resume, extract structured information and skills, compare it against job descriptions, inspect an explainable match score, review skill gaps, and follow recommended learning paths.
 
-> **Current status:** **Phase 2 (Monochrome Frontend UI)** is verified and committed (`657a0de`). **Phase 4 (Models, Alembic, Auth, Cross-Domain Token Strategy)** (`fb1ece1`) and **Phase 5 (PDF Upload, Private Storage, PyMuPDF, OCR, Cleaning, Section Detection & Synthetic Fixtures)** code are written, **but runtime verification (`alembic upgrade head`, `pytest`, live OCR) is blocked until Python 3.12, PostgreSQL, and Tesseract OCR are installed**. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Current status:** **Phase 2 (Monochrome Frontend UI)** is verified (`657a0de`). **Phases 4–6** backend code (models, Alembic, auth, PDF/OCR pipeline, standalone spaCy PhraseMatcher NLP, skill taxonomy, hand-labelled eval set, correction API) and **Phase 6 UI correction editor** (`26/26` Vitest passing) are written; **backend runtime verification (`alembic`, `pytest`, precision/recall eval) awaits Python 3.12, PostgreSQL, and Tesseract OCR**. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ---
 
@@ -79,6 +79,7 @@ DraftIQ/
 - [Architectural Trade-Offs](docs/architecture-tradeoffs.md) — file storage, background processing, and token storage decisions
 - [Feature Traceability Matrix](docs/feature-matrix.md) — maps every feature to endpoints, tables, backend/frontend modules, and tests
 - [Architecture Overview](docs/architecture.md) — what each folder does and why layers stay separate
+- [NLP Extraction & Confidence Scoring](docs/nlp-extraction-and-confidence.md) — spaCy PhraseMatcher disambiguation, confidence rubric, evaluation & correction API
 - [Cross-Domain Secure Token Strategy](docs/cross-domain-token-strategy.md) — Vercel ↔ Render/Railway auth, proxy recommendation, CSRF & reuse detection
 - [Compatibility & Windows Setup Guide](docs/compatibility-and-setup.md) — verified tool audit, Python/ML risks, exact setup commands
 - [Design System Specification](docs/design-system.md) — monochrome tokens, controls, accessibility rules

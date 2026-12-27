@@ -77,4 +77,22 @@ describe('DraftIQ pages (Phase 2 preview)', () => {
     await user.click(screen.getByRole('button', { name: 'Reset filters' }));
     expect(screen.getByText(/Docker Get Started Guide/i)).toBeInTheDocument();
   });
+
+  it('lets users correct extracted skills and contact details on Resume Analysis', async () => {
+    const user = userEvent.setup();
+    renderRoute('/resumes/analysis');
+
+    await user.click(screen.getAllByRole('button', { name: /Edit Extracted Data/i })[0]);
+    const nameInput = screen.getByLabelText('Full name');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Alex Corrected');
+
+    await user.type(screen.getByLabelText('Add missing skill'), 'Kubernetes');
+    await user.click(screen.getByRole('button', { name: 'Add Skill' }));
+    expect(screen.getByText('Kubernetes')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: /Save Corrections/i })[0]);
+    expect(screen.getByRole('heading', { name: 'Alex Corrected' })).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+  });
 });

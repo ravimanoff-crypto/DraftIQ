@@ -1,0 +1,94 @@
+{
+  "version": "1.0.0",
+  "description": "Small hand-labelled fictional test set (8 resumes) for precision/recall evaluation. Zero real user data.",
+  "samples": [
+    {
+      "id": "eval_01_js_not_java",
+      "text": "Jordan Example\njordan@invalid.test\n\nSUMMARY\nWeb engineer experienced with JS, TypeScript, and REST APIs.\n\nSKILLS\nJavaScript, TypeScript, Python, FastAPI, PostgreSQL\n\nEDUCATION\nB.S. Computer Science - Fictional State University (2019 - 2023)",
+      "labels": {
+        "technical_skills": ["javascript", "typescript", "python", "fastapi", "postgresql", "rest-api"],
+        "soft_skills": [],
+        "email": "jordan@invalid.test",
+        "education_count": 1,
+        "certifications_count": 0
+      }
+    },
+    {
+      "id": "eval_02_c_cpp_csharp",
+      "text": "Sam Placeholder\nsam@invalid.test\n\nSKILLS\nC, C++, C#, Git, Docker\n\nEXPERIENCE\nSystems Engineer - ExampleSystems (2022 - Present)\n- Built embedded drivers in C and high-throughput services in C++.\n- Maintained desktop tooling using C# and .NET.",
+      "labels": {
+        "technical_skills": ["c", "cpp", "csharp", "dotnet", "git", "docker"],
+        "soft_skills": [],
+        "email": "sam@invalid.test",
+        "education_count": 0,
+        "certifications_count": 0
+      }
+    },
+    {
+      "id": "eval_03_r_data_science_with_decoy",
+      "text": "R. Patel\nr.patel@invalid.test\n\nSUMMARY\nData scientist leading R&D analytics with strong communication skills.\n\nSKILLS\nPython, R, SQL, scikit-learn, Machine Learning\n\nEXPERIENCE\nData Scientist - SampleAnalytics (2023 - Present)\n- Built statistical models in R and sklearn pipelines in Python.",
+      "labels": {
+        "technical_skills": ["python", "r", "sql", "scikit-learn", "machine-learning"],
+        "soft_skills": ["communication"],
+        "email": "r.patel@invalid.test",
+        "education_count": 0,
+        "certifications_count": 0
+      }
+    },
+    {
+      "id": "eval_04_frontend_synonyms",
+      "text": "Taylor Fictional\ntaylor@invalid.test\n\nSKILLS\nJS, React.js, Tailwind CSS, HTML5, CSS3, Vitest\n\nPROJECTS\nPortfolio UI - Accessible monochrome app built with React and Tailwind.",
+      "labels": {
+        "technical_skills": ["javascript", "react", "tailwindcss", "html", "css", "vitest"],
+        "soft_skills": [],
+        "email": "taylor@invalid.test",
+        "education_count": 0,
+        "certifications_count": 0
+      }
+    },
+    {
+      "id": "eval_05_negative_prose_trap",
+      "text": "Casey Sample\ncasey@invalid.test\n\nSUMMARY\nI want to go to a Java-free workshop and work with R. Smith on C-level planning.\n\nEXPERIENCE\nOperations Coordinator - DemoOrg (2021 - 2024)\n- Ready to go beyond targets and manage deadlines.",
+      "labels": {
+        "technical_skills": [],
+        "soft_skills": [],
+        "email": "casey@invalid.test",
+        "education_count": 0,
+        "certifications_count": 0
+      }
+    },
+    {
+      "id": "eval_06_fullstack_soft_skills",
+      "text": "Morgan Example\nmorgan@invalid.test\n\nSUMMARY\nFull-stack lead focused on mentoring, teamwork, and agile delivery.\n\nSKILLS\nNode.js, Next.js, PostgreSQL, Leadership, Problem Solving, Agile\n\nEXPERIENCE\nTech Lead - CloudSample (2020 - Present)\n- Mentored 4 engineers and collaborated across teams.",
+      "labels": {
+        "technical_skills": ["nodejs", "nextjs", "postgresql"],
+        "soft_skills": ["leadership", "mentoring", "teamwork", "agile", "problem-solving"],
+        "email": "morgan@invalid.test",
+        "education_count": 0,
+        "certifications_count": 0
+      }
+    },
+    {
+      "id": "eval_07_ml_nlp_dedup",
+      "text": "Jamie Placeholder\njamie@invalid.test\nhttps://github.com/jamieplaceholder\n\nSKILLS\nPython, spaCy, PyTorch, Sentence Transformers, PyMuPDF, Tesseract OCR, Kubernetes, k8s\n\nCERTIFICATIONS\nAWS Certified Machine Learning - Amazon (2025)",
+      "labels": {
+        "technical_skills": ["python", "spacy", "pytorch", "sentence-transformers", "pymupdf", "tesseract-ocr", "kubernetes", "aws"],
+        "soft_skills": [],
+        "email": "jamie@invalid.test",
+        "education_count": 0,
+        "certifications_count": 1
+      }
+    },
+    {
+      "id": "eval_08_java_only_not_js",
+      "text": "Devon Fictional\ndevon@invalid.test\n\nSKILLS\nJava, Spring Boot, SQL, Communication, Time Management\n\nEDUCATION\nB.Tech Computer Engineering - Sample Institute (2020 - 2024)\n\nCERTIFICATIONS\nOracle Certified Java Associate (2024)",
+      "labels": {
+        "technical_skills": ["java", "spring-boot", "sql"],
+        "soft_skills": ["communication", "time-management"],
+        "email": "devon@invalid.test",
+        "education_count": 1,
+        "certifications_count": 1
+      }
+    }
+  ]
+}

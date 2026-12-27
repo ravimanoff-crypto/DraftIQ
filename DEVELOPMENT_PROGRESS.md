@@ -1,49 +1,45 @@
 # Development Progress
 
-## Current Phase: Phase 5 — Resume Upload, Private Storage, PyMuPDF, OCR, Cleaning & Section Detection (**Code Written — Runtime Verification Blocked on Missing Python, PostgreSQL & Tesseract**)
+## Current Phase: Phase 6 — Standalone spaCy PhraseMatcher NLP, Skill Taxonomy, Eval Set & Extraction Correction UI/API (**Frontend Tests Passed — Backend Runtime Blocked on Missing Python/PG/OCR**)
 
-Last updated: `2026-12-26`
+Last updated: `2026-12-27`
 
-> **Honesty notice (Rule 6 & Rule 11):** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still not installed on this machine. No system software was installed without permission, and `pytest` / `alembic upgrade head` / live OCR have **not** been executed yet.
+> **Honesty notice (Rule 6 & Rule 11):** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still not installed locally. Exact precision/recall numbers from `app.ai.evaluation` and backend `pytest` results are **not** fabricated and will be recorded once Python 3.12 + spaCy are installed and executed. Frontend tests and production build ran for real and passed.
 
 ---
 
-### Done (Phase 5 — Code & Synthetic Test Fixtures)
-- Added pinned late-2026 dependencies in `backend/requirements.txt`: `python-multipart==0.0.37`, `PyMuPDF==2.3`, `pytesseract==0.3.13`, `Pillow==13.0.0`.
-- Added pluggable private storage interface (`backend/app/services/storage_service.py`):
-  - `StorageBackend` protocol (`save`, `read`, `delete`, `exists`)
-  - `generate_storage_key()` returning random 32-hex `.pdf` keys (never trusts user filename)
-  - `LocalStorageBackend` with strict path-traversal rejection and atomic writes
-  - `S3StorageBackend` adapter (lazy `boto3` import, honest `503 STORAGE_NOT_CONFIGURED` until configured)
-- Built modular PDF/OCR/NLP pipeline under `backend/app/ai/`:
-  - `pdf_errors.py` — typed pipeline errors
-  - `pdf_validator.py` — filename sanitization, empty check, size limit, declared MIME check, real `%PDF-` magic signature, encrypted/corrupt checks, page limit, SHA-256 hash
-  - `ocr_engine.py` — safe Tesseract binary detection (`TESSERACT_CMD`, `PATH`, default Windows path) + `pymupdf.csGRAY` rendering + `pytesseract` extraction
-  - `pdf_extractor.py` — two-column-aware reading-order extraction, scanned-page detection, OCR fallback (`pymupdf` | `tesseract_ocr` | `hybrid`)
-  - `text_cleaner.py` — NFKC normalization, de-hyphenation, bullet normalization, control-char stripping, repeated header/footer removal
-  - `section_parser.py` — heading detection (`summary`, `experience`, `education`, `skills`, `projects`, `certifications`, `contact`) + contact regex (never logged)
-- Built `backend/app/services/resume_service.py` (orphan file cleanup on DB failure, `needs_ocr` vs `failed` status mapping, preview builder, delete DB + storage).
-- Updated FastAPI routes & schemas (`POST /api/v1/resumes/upload`, `GET /api/v1/resumes/{id}` detail, `GET /api/v1/resumes/{id}/preview`, `GET /api/v1/resumes/{id}/file` with `attachment` + `nosniff`, `POST /api/v1/resumes/{id}/reprocess`, `DELETE /api/v1/resumes/{id}` deleting storage object, `GET /api/v1/health/ready` reporting `ocr_binary`).
-- Created deterministic fictional test-resume generator (`backend/tests/fixtures/generate_resumes.py` + `README.md`) covering **single-column, two-column, scanned, broken, encrypted, empty, non-PDF, and >15-page PDFs** (zero real personal data, no binary PDFs committed).
-- Wrote `backend/tests/test_pdf_pipeline.py` covering storage, validation, cleaning, section parsing, extraction on all fixtures, OCR fallback, owner isolation (`404`), and delete cleanup.
+### Done (Phase 6)
+- Pinned `spacy==3.8.0` (matching `en_core_web_sm==3.8.0`) in `backend/requirements.txt`.
+- Created `backend/app/ai/skill_taxonomy.json` covering **60 technical & soft skills** with categories, kinds (`technical` | `soft`), synonyms (`JS` → `JavaScript`, `TS` → `TypeScript`, `k8s` → `Kubernetes`, `pg` → `PostgreSQL`, `ML`, `DL`, `NLP`, etc.), and disambiguation flags for short/ambiguous tokens (`C`, `R`, `Go`).
+- Built standalone NLP extraction modules (zero HTTP/DB dependencies):
+  - `backend/app/ai/confidence.py` — transparent additive confidence rubric (`0.00–0.99` auto; `1.00` reserved for `manual_edit`).
+  - `backend/app/ai/skill_extractor.py` — spaCy `PhraseMatcher` (`attr="LOWER"`), tokenizer special cases (`C++`, `C#`, `F#`, `.NET`, `CI/CD`, `Node.js`, `React.js`, `Next.js`), greedy longest-span overlap suppression, trailing-char/boundary guards (`Java` != `JavaScript`, `C` != `C++`/`C#`, `R` != `R. Patel`/`R&D`, `Go` != verb phrases, `github.com/` URL != `Git`).
+  - `backend/app/ai/resume_nlp.py` — extracts contact (`name`, `email`, `phone`, `location`, `linkedin`, `github`, `portfolio`), `technical_skills`, `soft_skills`, `education`, `experience`, `projects`, and `certifications`, each with `evidence` and `confidence`.
+  - `backend/app/ai/evaluation.py` — computes exact TP/FP/FN, Precision, Recall, and F1 overall and per category.
+- Created 8-sample hand-labelled fictional test set in `backend/tests/eval/labelled_resumes.json` covering all negative/positive traps.
+- Added backend extraction & correction endpoints (`POST /api/v1/resumes/{id}/extract`, `PATCH /api/v1/resumes/{id}/extraction` marking edits `source="manual_edit"` / `confidence=1.0` and syncing `skills` + `resume_skills`, and `GET /api/v1/skills`).
+- Wrote `backend/tests/test_nlp_extraction.py` and `docs/nlp-extraction-and-confidence.md`.
+- Upgraded `frontend/src/pages/ResumeAnalysisPage.jsx` + `frontend/src/utils/sampleData.js` to show technical vs soft skills, evidence quotes, confidence formula explanation, certifications, and interactive **Edit Extracted Data** mode (add/remove skills, edit contact details, add/remove certifications, honest local-preview banner until backend connects, reset sample). Added Vitest test covering the full edit flow.
 
 ### Done Previously
 - **Phase 0 (Partial):** Audit, docs, folder tree, `.gitignore`, `.env.example` (`00e6e40`).
 - **Phase 1 (Complete):** 9 Mermaid diagrams, API spec, error handling, trade-offs, feature matrix (`762a3ce`).
-- **Phase 2 (Complete):** Monochrome UI (12 components, 13 pages, 25/25 Vitest, Vite build, browser QA screenshots at 360px/768px/1440px in light & dark) (`657a0de`).
-- **Phase 4 (Code Complete, runtime pending):** 10 SQLAlchemy models + `0001_initial_schema.py` migration, Argon2id/JWT/rotating refresh cookie auth, rate limiting, cross-domain token strategy, isolation tests (`fb1ece1`).
+- **Phase 2 (Complete):** Monochrome UI (12 components, 13 pages, 25/25 Vitest, Vite build, browser QA screenshots) (`657a0de`).
+- **Phase 4 (Code Complete, runtime pending):** 10 SQLAlchemy models, `0001_initial_schema.py`, Argon2id/JWT/refresh cookies, rate limiting, isolation tests (`fb1ece1`).
+- **Phase 5 (Code Complete, runtime pending):** Upload validation, storage interface, PyMuPDF/OCR pipeline, cleaner, section parser, synthetic fixture generator (`9ca0705`).
 
 ### Tests & Verification Results
-- **Not run yet:** `pytest` requires `Python 3.12` (+ `PyMuPDF`, `Pillow`, `pytesseract`), PostgreSQL for integration tests, and `Tesseract OCR` binary for live scanned-PDF OCR verification.
+- **Frontend `npm.cmd test` (Vitest `5.1.2`):** **2/2 files, 26/26 tests passed** (includes new `ResumeAnalysisPage` edit/correction test).
+- **Frontend `npm.cmd run build` (Vite `8.4.6`):** **Passed** (see end-of-phase report for exact timing/sizes).
+- **Backend `pytest` & `python -m app.ai.evaluation`:** **NOT RUN** — blocked because `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` are not installed on this machine.
 
 ### Known Issues / Open Items
-1. **BLOCKER:** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` remain uninstalled on this machine.
-2. **Double-check `test_pdf_pipeline.py` dependency override:** Uses `client.app.dependency_overrides[get_storage_backend]` which works in FastAPI — verify once `pytest` executes.
-3. **Sync extraction in MVP:** Phase 5 runs extraction inside the upload request (bounded by 5 MB / 15 pages); move to background worker in scaling phase if multi-page OCR causes gateway timeouts.
+1. **BLOCKER:** `Python 3.12` + `pip`, `PostgreSQL`, and `Tesseract OCR` are still missing locally; exact precision/recall metrics cannot be measured until executed.
+2. **UI correction mode:** Saves to local preview state and clearly tells the user server persistence uses `PATCH /api/v1/resumes/{id}/extraction` once backend runs.
 
 ### Remaining Tasks
-- [ ] Install Python 3.12, PostgreSQL 16 (or managed DB URL), and Tesseract OCR.
-- [ ] Run `alembic upgrade head`, generate synthetic fixtures, run full `pytest -v`, verify `/docs`, and export Postman collection.
+- [ ] Install Python 3.12, PostgreSQL 16 (or cloud DB), and Tesseract OCR.
+- [ ] Run `alembic upgrade head`, download `en_core_web_sm` (optional), run `python -m app.ai.evaluation` to record actual precision/recall, and run full `pytest -v`.
 
 ### Next Phase
-- Once tools are installed and Phase 4 + 5 tests pass, stop for approval before starting the skill-extraction, matching, and learning-path AI engine.
+- Once tools are installed and Phase 4–6 tests + precision/recall metrics are verified, proceed to matching engine (`scikit-learn` TF-IDF + `Sentence Transformers` semantic scoring) & skill gap recommendations upon user approval.
