@@ -1,12 +1,19 @@
 # Development Progress
 
-## Current Phase: Phase 15 — Portfolio README, Screenshots & Interview Notes (**Complete; Phase 14 Deploy Plan Awaiting Approval**)
+## Current Phase: Phase 14 — Deployment Configuration (Option A `$0/mo` Ready; **Live Deploy & URL Verification Pending Account Setup**)
 
 Last updated: `2026-12-27`
 
 > **Honesty notice (Rule 6 & Rule 11):** `30/30` Vitest tests, Vite production build (`367ms`, `0` warnings), full `npm.cmd audit` (`found 0 vulnerabilities`), and static secrets/hygiene scans **passed**. Backend `pytest` (`56` functions / `73` collected cases), live endpoint latency measurements (`p50`/`p95`), `pip-audit`, Alembic migrations, and the live backend-connected E2E journey remain **NOT RUN** until `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` are installed. See [docs/PHASE_13_REPORT.md](docs/PHASE_13_REPORT.md).
 
 ---
+
+### Done (Phase 14 — Configs Ready, Not Deployed Yet)
+- Approved **Option A (`$0/mo`)**: Vercel Hobby + Hugging Face Spaces CPU Basic (`16 GB` RAM Docker) + Neon Free PostgreSQL + Cloudflare R2 Free (`STORAGE_BACKEND=s3`) + optional Sentry Developer Free.
+- Added pinned `boto3==1.45.8` and `sentry-sdk[fastapi]==3.1.0` to `backend/requirements.txt`.
+- Added PII-scrubbing optional Sentry module [backend/app/core/monitoring.py](backend/app/core/monitoring.py) wired in `main.py` (strictly OFF when `SENTRY_DSN` is empty) and startup guard requiring R2 credentials when `APP_ENV=production` + `STORAGE_BACKEND=s3` (`config.py`).
+- Created [backend/Dockerfile](backend/Dockerfile) (`python:3.12-slim`, `tesseract-ocr`, CPU PyTorch, `en_core_web_sm`, pre-cached `all-MiniLM-L6-v2`, non-root `UID 1000`, `HEALTHCHECK`, port `7860`), [backend/.dockerignore](backend/.dockerignore), LF-encoded [backend/start.sh](backend/start.sh) (`alembic upgrade head` → `uvicorn --workers 1 --proxy-headers`), [deploy/hf-space-README.md](deploy/hf-space-README.md), [frontend/vercel.json](frontend/vercel.json) (`/api/v1/*` proxy rewrite + SPA fallback + HSTS/security headers), and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- Added 2 Phase 14 unit tests in `backend/tests/test_security_db_and_perf.py` (now `58` `def test_*` functions / `75` collected cases).
 
 ### Done (Phase 15)
 - Rewrote [README.md](README.md) with overview, problem statement, objectives, features, exact pinned versions, Mermaid architecture + implemented **10-table** PostgreSQL ER diagram, all **38** `/api/v1` endpoints, NLP method & confidence rubric, LaTeX hybrid matching formula, setup commands, env table, curated screenshots (`docs/screenshots/*.png`, honestly separating Phase 2 sample previews from Phase 10/12 live wired app), real test results, deployment status (`Not deployed yet`), limitations, and future work.

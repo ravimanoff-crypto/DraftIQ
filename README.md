@@ -2,7 +2,7 @@
 
 > A full-stack, explainable resume-to-job matching platform with a monochrome, macOS-inspired React interface, a modular FastAPI + PostgreSQL backend, OCR/PDF extraction, spaCy skill parsing, hybrid semantic scoring, prioritized learning roadmaps, and privacy-first security controls.
 
-**Live URL:** *Not deployed yet — Phase 14 hosting plan is awaiting approval (see [Phase 14 Status](#live-url--deployment-status)).*  
+**Live URL:** *Not deployed yet — Option A configs are ready in Git; awaiting your Neon, Cloudflare R2, Hugging Face Space, and Vercel deployment (see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).*  
 **Status:** Phases 0–13 and 15 complete in Git (`main`). Frontend test suite (`30/30` Vitest), production build (`367ms`), `npm.cmd audit` (`0` vulnerabilities), and responsive browser QA passed. Backend `pytest` (`73` collected cases), `pip-audit`, Alembic migrations, and the live backend-connected E2E journey await local installation of Python 3.12, PostgreSQL, and Tesseract OCR.
 
 ---
@@ -446,7 +446,7 @@ Full audit logs: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) (Phase 12) and [docs
 | **Frontend Dependency Audit** | `npm.cmd audit` (prod + dev) | **PASSED — `found 0 vulnerabilities`** |
 | **Responsive & Theme Browser QA** | `http://localhost:5173` (`360px`, `768px`, `1440px`) | **PASSED** — `0` horizontal overflow, `0` non-API JS console errors, pure monochrome tokens |
 | **Git Secret / Artifact Scan** | `git ls-files` | **PASSED** — `0` tracked `.env`, `.pem`, `.key`, `.pdf`, or `storage/` files |
-| **Backend Pytest Suite** | `pytest -v` (`56` functions / `73` cases across `8` files) | **NOT RUN** — blocked (Python 3.12, PostgreSQL, Tesseract OCR not installed locally) |
+| **Backend Pytest Suite** | `pytest -v` (`58` functions / `75` cases across `8` files) | **NOT RUN** — blocked (Python 3.12, PostgreSQL, Tesseract OCR not installed locally) |
 | **Backend Dependency Audit** | `pip-audit -r requirements.txt` | **NOT RUN** — blocked (Python 3.12 not installed locally) |
 | **NLP Eval & Live E2E Latency** | `python -m app.ai.evaluation`, `alembic upgrade head`, live `p50`/`p95` | **NOT RUN** — blocked (Python 3.12, PostgreSQL, Tesseract OCR not installed locally) |
 
@@ -456,7 +456,7 @@ Full audit logs: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) (Phase 12) and [docs
 
 - **Live URL:** *Not deployed yet.*
 - **Why:** Phase 14 free-tier limit analysis confirmed that **Render Free (`512 MB` RAM)** and **Railway Free (`500 MB` RAM)** will likely OOM on PyTorch + `all-MiniLM-L6-v2` + spaCy + Tesseract (~`700 MB–1.2 GB` peak), Render Free Postgres expires in **30 days**, and container disks are ephemeral.
-- **Recommended target architecture (awaiting approval):** Vercel Hobby (frontend + `/api/v1/*` proxy rewrite) + Docker backend (`16 GB` HF Spaces CPU Basic for `$0` or Railway Hobby / Render Standard `$25/mo` for always-on) + **Neon Free PostgreSQL** (no expiry, `1 GB`) + **Cloudflare R2 Free** (`10 GB`, `$0` egress via `S3StorageBackend`) + optional **Sentry Developer Free** (`5,000` errors/mo).
+- **Recommended target architecture (Option A approved — configs ready):** Vercel Hobby (frontend + `/api/v1/*` proxy rewrite) + Docker backend (`16 GB` HF Spaces CPU Basic, `UID 1000`, port `7860`, `tesseract-ocr`, pre-cached `all-MiniLM-L6-v2`) + **Neon Free PostgreSQL** (no expiry, `1 GB`) + **Cloudflare R2 Free** (`10 GB`, `$0` egress via `S3StorageBackend`) + optional **Sentry Developer Free** (`5,000` errors/mo, PII scrubbed). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ---
 
@@ -479,6 +479,7 @@ Full audit logs: [docs/TEST_REPORT.md](docs/TEST_REPORT.md) (Phase 12) and [docs
 
 ## Documentation Index
 
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Option A (`$0/mo`) deployment runbook for Vercel, HF Spaces Docker, Neon, Cloudflare R2, and Sentry
 - [docs/INTERVIEW_NOTES.md](docs/INTERVIEW_NOTES.md) — technical Q&A covering architecture, NLP, scoring, auth, security, and trade-offs
 - [docs/TEST_REPORT.md](docs/TEST_REPORT.md) — Phase 12 coverage matrix, fixes, and real outputs
 - [docs/PHASE_13_REPORT.md](docs/PHASE_13_REPORT.md) — Phase 13 security, deletion, retention, and performance report

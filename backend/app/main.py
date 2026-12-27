@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
+from app.core.monitoring import init_error_monitoring
 from app.routes import auth, health, resources
 
 logger = logging.getLogger("draftiq.http")
@@ -22,6 +23,7 @@ _SAFE_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    init_error_monitoring(settings)
 
     app = FastAPI(
         title="DraftIQ API",

@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     allow_tfidf_only_fallback: bool = False
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
 
+    # Optional Error Monitoring (Phase 14 — Sentry Developer Free; OFF when SENTRY_DSN is empty)
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = Field(default=0.0, ge=0.0, le=1.0)
+
     @field_validator("cookie_samesite", mode="before")
     @classmethod
     def _lowercase_samesite(cls, value: str) -> str:
@@ -109,6 +113,12 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires COOKIE_SECURE=true.")
             if self.cookie_samesite == "none" and not self.cookie_secure:
                 raise ValueError("SameSite=None requires COOKIE_SECURE=true.")
+            if self.storage_backend == "s3" and (
+                not self.s3_bucket or not self.s3_access_key_id or not self.s3_secret_access_key
+            ):
+                raise ValueError(
+                    "Production with STORAGE_BACKEND=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY."
+                )
 
 
 @lru_cache(maxsize=1)

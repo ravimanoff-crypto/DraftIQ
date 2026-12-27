@@ -640,3 +640,51 @@ def test_retention_cleanup_endpoint_and_pagination_bounds(
     finally:
         client.app.dependency_overrides.pop(storage_dependency, None)
 
+
+# --- Phase 14: Deployment Safety & Error Monitoring Scrubbing ---
+
+
+def test_production_config_requires_s3_credentials_when_storage_is_s3():
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="STORAGE_BACKEND=s3"):
+        Settings(
+            app_env="production",
+            jwt_secret_key="x" * 48,
+            cookie_secure=True,
+            database_url="postgresql+psycopg://user:realpass@host/db?sslmode=require",
+            storage_backend="s3",
+            s3_bucket="",
+        ).validate_production_safety()
+
+
+def test_sentry_scrub_event_strips_pii_headers_and_redacts_secrets():
+    from app.core.monitoring import scrub_event
+
+    fake_jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1MSJ9.sig12345678"
+    event = {
+        "message": f"Failed with llm_api_key=sk-secret99 token={fake_jwt}",
+        "request": {
+            "data": {"password": "NeverSendThisPassword"},
+            "cookies": {"draftiq_refresh": "tok_cookie_secret"},
+            "headers": {
+                "Authorization": f"Bearer {fake_jwt}",
+                "Cookie": "draftiq_refresh=tok_cookie_secret",
+                "User-Agent": "DraftIQ-Test",
+            },
+        },
+        "exception": {
+            "values": [{"value": "Bad DB database_url=postgresql+psycopg://u:p@h/db"}]
+        },
+    }
+    scrubbed = scrub_event(event)
+    assert "data" not in scrubbed["request"]
+    assert "cookies" not in scrubbed["request"]
+    assert scrubbed["request"]["headers"]["Authorization"] == "[REDACTED]"
+    assert scrubbed["request"]["headers"]["Cookie"] == "[REDACTED]"
+    assert scrubbed["request"]["headers"]["User-Agent"] == "DraftIQ-Test"
+    assert "sk-secret99" not in scrubbed["message"]
+    assert "sig12345678" not in scrubbed["message"]
+    assert "u:p@h" not in scrubbed["exception"]["values"][0]["value"]
+
+
