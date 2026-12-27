@@ -23,6 +23,7 @@ from app.routes.deps import get_current_user
 from app.ai.job_nlp import extract_job_structured_data
 from app.schemas.resources import (
     AnalysisResultResponse,
+    AnalysisRunRequest,
     ExtractionCorrectionRequest,
     JobCreateRequest,
     JobParseRequest,
@@ -37,6 +38,7 @@ from app.schemas.resources import (
     TaxonomySkillResponse,
 )
 from app.services.activity_service import record_activity
+from app.services.analysis_service import format_analysis_markdown, run_and_persist_analysis
 from app.services.job_service import create_job_with_extraction, sync_job_skills
 from app.services.resume_service import (
     apply_extraction_corrections,
@@ -574,7 +576,45 @@ def delete_job(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# --- Analysis Results & Recommendations (owner-scoped read/delete) ---
+# --- Analysis Results & Recommendations (Phase 10 wired end-to-end) ---
+
+
+@router.post("/analysis-results", response_model=AnalysisResultResponse, status_code=status.HTTP_201_CREATED)
+def run_analysis(
+    payload: AnalysisRunRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AnalysisResultResponse:
+    resume = db.scalar(
+        select(Resume).where(Resume.id == payload.resume_id, Resume.user_id == current_user.id)
+    )
+    if resume is None:
+        raise _not_found("resume")
+
+    job = db.scalar(
+        select(JobDescription).where(
+            JobDescription.id == payload.job_description_id,
+            or_(
+                JobDescription.owner_user_id == current_user.id,
+                JobDescription.is_sample.is_(True),
+            ),
+        )
+    )
+    if job is None:
+        raise _not_found("job description")
+
+    row = run_and_persist_analysis(db, user_id=current_user.id, resume=resume, job=job)
+    record_activity(
+        db,
+        action="analysis.run",
+        status_code=201,
+        request_id=_req_id(request),
+        user_id=current_user.id,
+        resource_type="analysis_result",
+        resource_id=row.id,
+    )
+    return AnalysisResultResponse.model_validate(row)
 
 
 @router.get("/analysis-results", response_model=list[AnalysisResultResponse])
@@ -606,6 +646,55 @@ def get_analysis_result(
     return AnalysisResultResponse.model_validate(row)
 
 
+@router.get("/analysis-results/{result_id}/roadmap")
+def get_analysis_roadmap(
+    result_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    row = db.scalar(
+        select(AnalysisResult).where(
+            AnalysisResult.id == result_id, AnalysisResult.user_id == current_user.id
+        )
+    )
+    if row is None:
+        raise _not_found("analysis result")
+    payload = row.explanation_json or {}
+    return {
+        "analysis_result_id": str(row.id),
+        "overall_score": float(row.overall_score),
+        "roadmap": payload.get("roadmap") or {},
+        "explanation": payload.get("explanation") or {},
+    }
+
+
+@router.get("/analysis-results/{result_id}/export")
+def export_analysis_result(
+    result_id: UUID,
+    format: str = "md",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    row = db.scalar(
+        select(AnalysisResult).where(
+            AnalysisResult.id == result_id, AnalysisResult.user_id == current_user.id
+        )
+    )
+    if row is None:
+        raise _not_found("analysis result")
+    if format == "json":
+        return Response(
+            content=AnalysisResultResponse.model_validate(row).model_dump_json(indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="draftiq-analysis-{row.id}.json"'},
+        )
+    return Response(
+        content=format_analysis_markdown(row),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="draftiq-analysis-{row.id}.md"'},
+    )
+
+
 @router.delete("/analysis-results/{result_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_analysis_result(
     result_id: UUID,
@@ -626,19 +715,19 @@ def delete_analysis_result(
 
 @router.get("/recommendations", response_model=list[RecommendationResponse])
 def list_recommendations(
+    analysis_result_id: UUID | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[RecommendationResponse]:
-    rows = db.scalars(
-        select(Recommendation)
-        .where(
-            or_(
-                Recommendation.user_id == current_user.id,
-                Recommendation.is_sample_catalog.is_(True),
-            )
+    stmt = select(Recommendation).where(
+        or_(
+            Recommendation.user_id == current_user.id,
+            Recommendation.is_sample_catalog.is_(True),
         )
-        .order_by(Recommendation.priority_score.desc())
-    ).all()
+    )
+    if analysis_result_id is not None:
+        stmt = stmt.where(Recommendation.analysis_result_id == analysis_result_id)
+    rows = db.scalars(stmt.order_by(Recommendation.priority_score.desc())).all()
     return [RecommendationResponse.model_validate(r) for r in rows]
 
 

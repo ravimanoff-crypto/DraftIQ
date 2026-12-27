@@ -148,6 +148,11 @@ class JobResponse(BaseModel):
     updated_at: datetime
 
 
+class AnalysisRunRequest(BaseModel):
+    resume_id: UUID
+    job_description_id: UUID
+
+
 class AnalysisResultResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

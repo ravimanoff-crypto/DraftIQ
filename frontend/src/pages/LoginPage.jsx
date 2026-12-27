@@ -1,18 +1,45 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Info, Lock, Mail, Moon, Sun } from 'lucide-react';
-import { Button, Card, Input, MacToggle, StatusBadge } from '../components';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Lock, Mail, Moon, Sun } from 'lucide-react';
+import { Button, Card, ErrorState, Input, MacToggle, useToast } from '../components';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { normalizeApiError } from '../api/client';
 
 export function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
+  const { login } = useAuth();
+  const { showToast } = useToast();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [apiError, setApiError] = useState(null);
 
-  const emailError =
-    email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      ? 'Enter a valid email address.'
-      : '';
+  const destination = location.state?.from || '/dashboard';
+  const emailInvalid = email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setApiError(null);
+    if (!email.trim() || !password) {
+      setApiError({ message: 'Enter both your email and password.' });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login({ email: email.trim(), password });
+      showToast({ variant: 'success', title: 'Signed in', message: 'Welcome back.' });
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setApiError(normalizeApiError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -42,18 +69,16 @@ export function LoginPage() {
             elevated
             padding="lg"
             title="Sign in to DraftIQ"
-            subtitle="Access your resumes, saved matches, and learning paths."
-            badge={<StatusBadge variant="pending">Backend Pending</StatusBadge>}
+            subtitle="Access your resumes, job descriptions, match results, and roadmap."
           >
-            <div className="mb-5 flex items-start gap-2.5 rounded-[12px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text)]">
-              <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <p>
-                JWT + httpOnly refresh auth connects in Phase 3. Use the button below to
-                inspect the sample workspace right now.
-              </p>
-            </div>
-
-            <form className="space-y-4" onSubmit={(e) => e.preventDefault()} noValidate>
+            <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+              {apiError && (
+                <ErrorState
+                  title="Sign in failed"
+                  message={apiError.message}
+                  requestId={apiError.request_id}
+                />
+              )}
               <Input
                 label="Email address"
                 type="email"
@@ -61,8 +86,9 @@ export function LoginPage() {
                 icon={Mail}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                error={emailError}
+                error={emailInvalid ? 'Enter a valid email address.' : ''}
                 autoComplete="email"
+                required
               />
               <Input
                 label="Password"
@@ -72,25 +98,19 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
+                required
               />
-              <Button type="submit" variant="primary" fullWidth disabled>
-                Sign in (Requires Backend)
+              <Button type="submit" variant="primary" fullWidth loading={submitting}>
+                Sign in
               </Button>
             </form>
 
-            <div className="mt-5 flex flex-col gap-2 border-t border-[var(--color-border)] pt-4 text-center">
-              <Link to="/dashboard">
-                <Button variant="secondary" fullWidth>
-                  Explore Sample Dashboard
-                </Button>
+            <p className="mt-5 border-t border-[var(--color-border)] pt-4 text-center text-xs text-[var(--color-text-muted)]">
+              New to DraftIQ?{' '}
+              <Link to="/register" className="underline font-medium text-[var(--color-text)]">
+                Create an account
               </Link>
-              <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                New to DraftIQ?{' '}
-                <Link to="/register" className="underline font-medium text-[var(--color-text)]">
-                  Create an account
-                </Link>
-              </p>
-            </div>
+            </p>
           </Card>
         </div>
       </main>

@@ -81,11 +81,11 @@ function SidebarContent({ items, onNavigate, showClose = false, onClose }) {
       </nav>
 
       <div className="border-t border-[var(--color-border)] px-4 py-4">
-        <StatusBadge variant="sample" className="w-full justify-center">
-          Sample UI Preview
+        <StatusBadge variant="info" className="w-full justify-center">
+          DraftIQ Workspace
         </StatusBadge>
         <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
-          Phase 2 • No backend connected
+          Live API • /api/v1
         </p>
       </div>
     </div>

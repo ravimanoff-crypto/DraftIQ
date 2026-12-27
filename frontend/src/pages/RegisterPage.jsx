@@ -1,29 +1,61 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Info, Lock, Mail, Moon, Sun, User } from 'lucide-react';
-import { Button, Card, Input, MacToggle, StatusBadge } from '../components';
+import { Link, useNavigate } from 'react-router-dom';
+import { Check, Lock, Mail, Moon, Sun, User } from 'lucide-react';
+import { Button, Card, ErrorState, Input, MacToggle, useToast } from '../components';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
+import { normalizeApiError } from '../api/client';
 
 function evaluatePassword(pw) {
   const checks = [
     { label: 'At least 10 characters', ok: pw.length >= 10 },
     { label: 'Contains a letter and number', ok: /[A-Za-z]/.test(pw) && /\d/.test(pw) },
   ];
-  const score = checks.filter((c) => c.ok).length;
-  return { checks, score };
+  return { checks, score: checks.filter((c) => c.ok).length };
 }
 
 export function RegisterPage() {
+  const navigate = useNavigate();
   const { isDark, toggleTheme } = useTheme();
+  const { register } = useAuth();
+  const { showToast } = useToast();
+
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { checks, score } = evaluatePassword(password);
+  const [submitting, setSubmitting] = useState(false);
+  const [apiError, setApiError] = useState(null);
 
-  const emailError =
-    email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      ? 'Enter a valid email address.'
-      : '';
+  const { checks, score } = evaluatePassword(password);
+  const emailInvalid = email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setApiError(null);
+    if (fullName.trim().length < 2) {
+      setApiError({ message: 'Full name must be at least 2 characters.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setApiError({ message: 'Enter a valid email address.' });
+      return;
+    }
+    if (score < 2) {
+      setApiError({ message: 'Password must be at least 10 characters with a letter and number.' });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await register({ full_name: fullName.trim(), email: email.trim(), password });
+      showToast({ variant: 'success', title: 'Account created', message: 'Welcome to DraftIQ.' });
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      setApiError(normalizeApiError(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)]">
@@ -53,18 +85,16 @@ export function RegisterPage() {
             elevated
             padding="lg"
             title="Create your account"
-            subtitle="Set up your DraftIQ workspace to analyze resumes privately."
-            badge={<StatusBadge variant="pending">Backend Pending</StatusBadge>}
+            subtitle="Sign up to upload resumes and generate explainable match reports."
           >
-            <div className="mb-5 flex items-start gap-2.5 rounded-[12px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] p-3 text-xs text-[var(--color-text)]">
-              <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <p>
-                Registration connects to FastAPI + PostgreSQL in Phase 3. Submit is
-                disabled in this UI preview so no fake account is created.
-              </p>
-            </div>
-
-            <form className="space-y-4" onSubmit={(e) => e.preventDefault()} noValidate>
+            <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+              {apiError && (
+                <ErrorState
+                  title="Registration failed"
+                  message={apiError.message}
+                  requestId={apiError.request_id}
+                />
+              )}
               <Input
                 label="Full name"
                 placeholder="Alex Rivera"
@@ -72,6 +102,7 @@ export function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 autoComplete="name"
+                required
               />
               <Input
                 label="Email address"
@@ -80,18 +111,20 @@ export function RegisterPage() {
                 icon={Mail}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                error={emailError}
+                error={emailInvalid ? 'Enter a valid email address.' : ''}
                 autoComplete="email"
+                required
               />
               <div className="space-y-2">
                 <Input
                   label="Password"
                   type="password"
-                  placeholder="Create a strong password"
+                  placeholder="At least 10 characters"
                   icon={Lock}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="new-password"
+                  required
                 />
                 <div className="flex gap-1.5" aria-hidden="true">
                   {[0, 1].map((idx) => (
@@ -120,24 +153,17 @@ export function RegisterPage() {
                 </ul>
               </div>
 
-              <Button type="submit" variant="primary" fullWidth disabled>
-                Create account (Requires Backend)
+              <Button type="submit" variant="primary" fullWidth loading={submitting}>
+                Create account
               </Button>
             </form>
 
-            <div className="mt-5 flex flex-col gap-2 border-t border-[var(--color-border)] pt-4 text-center text-sm">
-              <Link to="/dashboard">
-                <Button variant="secondary" fullWidth>
-                  Explore Sample Dashboard
-                </Button>
+            <p className="mt-5 border-t border-[var(--color-border)] pt-4 text-center text-xs text-[var(--color-text-muted)]">
+              Already have an account?{' '}
+              <Link to="/login" className="underline font-medium text-[var(--color-text)]">
+                Sign in
               </Link>
-              <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                Already have an account?{' '}
-                <Link to="/login" className="underline font-medium text-[var(--color-text)]">
-                  Sign in
-                </Link>
-              </p>
-            </div>
+            </p>
           </Card>
         </div>
       </main>

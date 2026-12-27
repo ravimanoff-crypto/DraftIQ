@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeftRight,
   CheckCircle2,
-  Info,
   Plus,
   Search,
   Sparkles,
@@ -14,70 +13,57 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Input,
   Modal,
+  Skeleton,
   StatusBadge,
   useToast,
 } from '../components';
-import { SAMPLE_JOBS } from '../utils/sampleData';
-import { parseJobDescriptionPreview } from '../utils/jobParserPreview';
+import { jobsApi } from '../api/services';
+import { normalizeApiError } from '../api/client';
 
-function EditableTagSection({
-  title,
-  hint,
-  items,
-  variant = 'info',
-  placeholder,
-  inputLabel,
-  onAdd,
-  onRemove,
-  onMove,
-  moveLabel,
-}) {
+function EditableSkillList({ title, items, variant, onMove, moveLabel, onAdd, onRemove }) {
   const [draft, setDraft] = useState('');
-
-  const submitAdd = () => {
+  const add = () => {
     const val = draft.trim();
     if (!val) return;
-    onAdd(val);
+    onAdd({
+      slug: val.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      name: val,
+      category: 'other',
+      kind: 'technical',
+    });
     setDraft('');
   };
-
   return (
     <div className="space-y-2 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3.5">
-      <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text)]">
-          {title}
-        </h3>
-        {hint && <p className="text-xs text-[var(--color-text-muted)]">{hint}</p>}
-      </div>
-
+      <h3 className="text-xs font-semibold uppercase tracking-wide">{title}</h3>
       <div className="flex flex-wrap gap-2">
         {items.length === 0 ? (
-          <span className="text-xs text-[var(--color-text-muted)]">None detected yet.</span>
+          <span className="text-xs text-[var(--color-text-muted)]">None detected.</span>
         ) : (
           items.map((item) => (
             <span
-              key={item}
+              key={item.slug || item.name}
               className="inline-flex items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs"
             >
               <StatusBadge variant={variant} className="border-0 bg-transparent px-0 py-0">
-                {item}
+                {item.name}
               </StatusBadge>
               {onMove && (
                 <button
                   type="button"
-                  title={moveLabel}
-                  aria-label={`${moveLabel} ${item}`}
+                  aria-label={`${moveLabel} ${item.name}`}
                   onClick={() => onMove(item)}
-                  className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--color-hover)] cursor-pointer"
+                  className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--color-hover)] cursor-pointer"
                 >
                   <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
                 </button>
               )}
               <button
                 type="button"
-                aria-label={`Remove ${item}`}
+                aria-label={`Remove ${item.name}`}
                 onClick={() => onRemove(item)}
                 className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-[var(--color-hover)] cursor-pointer"
               >
@@ -87,21 +73,13 @@ function EditableTagSection({
           ))
         )}
       </div>
-
-      <div className="flex gap-2 pt-1">
+      <div className="flex gap-2">
         <Input
-          placeholder={placeholder}
-          aria-label={inputLabel}
+          placeholder={`Add ${title.toLowerCase()}...`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              submitAdd();
-            }
-          }}
         />
-        <Button variant="secondary" size="sm" icon={Plus} onClick={submitAdd}>
+        <Button size="sm" variant="secondary" icon={Plus} onClick={add}>
           Add
         </Button>
       </div>
@@ -111,19 +89,40 @@ function EditableTagSection({
 
 export function JobDescriptionPage() {
   const { showToast } = useToast();
-  const [jobs, setJobs] = useState(SAMPLE_JOBS);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [jobs, setJobs] = useState([]);
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(SAMPLE_JOBS[0].id);
+  const [selectedId, setSelectedId] = useState(null);
 
-  // Add / Parse / Review-Edit-Save modal state
   const [modalOpen, setModalOpen] = useState(false);
-  const [step, setStep] = useState('input'); // 'input' | 'review'
-  const [draftTitle, setDraftTitle] = useState('');
-  const [draftCompany, setDraftCompany] = useState('');
-  const [draftLocation, setDraftLocation] = useState('');
-  const [draftDesc, setDraftDesc] = useState('');
-  const [formError, setFormError] = useState('');
+  const [step, setStep] = useState('input');
+  const [parsing, setParsing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState('');
+  const [title, setTitle] = useState('');
+  const [company, setCompany] = useState('');
+  const [location, setLocation] = useState('');
+  const [rawDesc, setRawDesc] = useState('');
   const [reviewed, setReviewed] = useState(null);
+
+  const loadJobs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await jobsApi.list(true);
+      setJobs(list || []);
+      setSelectedId((prev) => prev || list?.[0]?.id || null);
+    } catch (err) {
+      setError(normalizeApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadJobs();
+  }, [loadJobs]);
 
   const filteredJobs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -131,469 +130,315 @@ export function JobDescriptionPage() {
     return jobs.filter(
       (j) =>
         j.title.toLowerCase().includes(q) ||
-        j.company.toLowerCase().includes(q) ||
-        j.requiredSkills.some((s) => s.toLowerCase().includes(q))
+        (j.company || '').toLowerCase().includes(q) ||
+        (j.raw_description || '').toLowerCase().includes(q)
     );
-  }, [query, jobs]);
+  }, [jobs, query]);
 
-  const selectedJob =
-    jobs.find((j) => j.id === selectedId) || filteredJobs[0] || null;
+  const selectedJob = jobs.find((j) => j.id === selectedId) || filteredJobs[0] || null;
 
-  const openModal = () => {
-    setStep('input');
-    setFormError('');
-    setReviewed(null);
-    setModalOpen(true);
-  };
-
-  const handleExtract = () => {
-    if (draftTitle.trim().length < 2) {
-      setFormError('Enter a job title (at least 2 characters).');
+  const handleParse = async () => {
+    setModalError('');
+    if (title.trim().length < 2 || rawDesc.trim().length < 20) {
+      setModalError('Enter a job title (2+ chars) and description (20+ chars).');
       return;
     }
-    if (draftDesc.trim().length < 20) {
-      setFormError('Paste a job description (at least 20 characters).');
-      return;
+    setParsing(true);
+    try {
+      const parsed = await jobsApi.parse({
+        title: title.trim(),
+        company: company.trim() || null,
+        raw_description: rawDesc.trim(),
+      });
+      setReviewed(parsed);
+      setStep('review');
+    } catch (err) {
+      setModalError(normalizeApiError(err).message);
+    } finally {
+      setParsing(false);
     }
-    setFormError('');
-    const parsed = parseJobDescriptionPreview({
-      title: draftTitle,
-      company: draftCompany,
-      location: draftLocation,
-      rawDescription: draftDesc,
-    });
-    setReviewed(parsed);
-    setStep('review');
   };
 
-  const handleSaveReviewed = () => {
+  const handleSave = async () => {
     if (!reviewed) return;
-    const newJob = {
-      id: `local-job-${Date.now()}`,
-      title: reviewed.title,
-      company: reviewed.company,
-      location: reviewed.location,
-      experienceLevel: reviewed.experienceLevel,
-      isSample: false,
-      isLocalPreview: true,
-      updatedAt: 'Local Preview • Not saved to DB',
-      description: reviewed.rawDescription,
-      requiredSkills: reviewed.mandatorySkills,
-      preferredSkills: reviewed.preferredSkills,
-      education: reviewed.education,
-      responsibilities: reviewed.responsibilities,
-      certifications: reviewed.certifications,
-      keywords: reviewed.keywords,
-    };
-    setJobs((prev) => [newJob, ...prev]);
-    setSelectedId(newJob.id);
-    setModalOpen(false);
-    setDraftTitle('');
-    setDraftCompany('');
-    setDraftLocation('');
-    setDraftDesc('');
-    setReviewed(null);
-    setStep('input');
-    showToast({
-      variant: 'success',
-      title: 'Saved to local preview',
-      message:
-        'Backend persistence (POST /api/v1/job-descriptions) connects once Python & PostgreSQL are running.',
-    });
+    setSaving(true);
+    setModalError('');
+    try {
+      const saved = await jobsApi.create({
+        title: reviewed.title,
+        company: company.trim() || null,
+        location: location.trim() || null,
+        raw_description: rawDesc.trim(),
+        mandatory_skills: (reviewed.mandatory_skills || []).map((s) => ({
+          slug: s.slug,
+          name: s.name,
+          category: s.category || 'other',
+          kind: s.kind || 'technical',
+        })),
+        preferred_skills: (reviewed.preferred_skills || []).map((s) => ({
+          slug: s.slug,
+          name: s.name,
+          category: s.category || 'other',
+          kind: s.kind || 'technical',
+        })),
+        education: reviewed.education || [],
+        experience: reviewed.experience || {},
+        responsibilities: reviewed.responsibilities || [],
+        certifications: reviewed.certifications || [],
+        keywords: reviewed.keywords || [],
+      });
+      setModalOpen(false);
+      setStep('input');
+      setTitle('');
+      setCompany('');
+      setLocation('');
+      setRawDesc('');
+      setReviewed(null);
+      await loadJobs();
+      setSelectedId(saved.id);
+      showToast({ variant: 'success', title: 'Job saved', message: `${saved.title} added.` });
+    } catch (err) {
+      setModalError(normalizeApiError(err).message);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const moveSkill = (skill, fromKey, toKey) => {
-    setReviewed((prev) => ({
-      ...prev,
-      [fromKey]: prev[fromKey].filter((s) => s !== skill),
-      [toKey]: prev[toKey].includes(skill) ? prev[toKey] : [...prev[toKey], skill],
+  const handleDeleteJob = async (id) => {
+    try {
+      await jobsApi.remove(id);
+      setSelectedId(null);
+      await loadJobs();
+      showToast({ variant: 'success', title: 'Deleted', message: 'Job description removed.' });
+    } catch (err) {
+      showToast({ variant: 'error', title: 'Delete failed', message: normalizeApiError(err).message });
+    }
+  };
+
+  const moveSkill = (item, fromKey, toKey) => {
+    setReviewed((p) => ({
+      ...p,
+      [fromKey]: (p[fromKey] || []).filter((s) => s.slug !== item.slug),
+      [toKey]: (p[toKey] || []).some((s) => s.slug === item.slug)
+        ? p[toKey]
+        : [...(p[toKey] || []), item],
     }));
   };
 
   return (
     <AppShell
       title="Job Description"
-      subtitle="Paste a job description, extract fields, review & edit, then save."
-      isSample
+      subtitle="Parse pasted descriptions with spaCy, review & edit, then save to PostgreSQL."
       actions={
-        <Button variant="primary" size="sm" icon={Plus} onClick={openModal}>
+        <Button
+          variant="primary"
+          size="sm"
+          icon={Plus}
+          onClick={() => {
+            setStep('input');
+            setModalError('');
+            setModalOpen(true);
+          }}
+        >
           Add Job
         </Button>
       }
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-5 space-y-4">
-          <Input
-            icon={Search}
-            placeholder="Search role, company, or skill..."
-            aria-label="Search job descriptions"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-
-          {filteredJobs.length === 0 ? (
-            <EmptyState
-              title="No job descriptions match"
-              description="Clear the search filter to browse all saved and sample roles."
-              actionLabel="Clear search"
-              onAction={() => setQuery('')}
+      {loading ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Skeleton variant="card" className="lg:col-span-5" label="Loading jobs" />
+          <Skeleton variant="card" className="lg:col-span-7" label="Loading job details" />
+        </div>
+      ) : error ? (
+        <ErrorState
+          title="Could not load job descriptions"
+          message={error.message}
+          requestId={error.request_id}
+          onRetry={loadJobs}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5 space-y-4">
+            <Input
+              icon={Search}
+              placeholder="Search role or company..."
+              aria-label="Search job descriptions"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
             />
-          ) : (
-            <div className="space-y-3">
-              {filteredJobs.map((job) => {
-                const isSelected = selectedJob?.id === job.id;
-                return (
+            {filteredJobs.length === 0 ? (
+              <EmptyState
+                title="No job descriptions saved yet"
+                description="Click Add Job to paste a description and extract mandatory/preferred skills."
+                actionLabel="Add Job"
+                onAction={() => setModalOpen(true)}
+              />
+            ) : (
+              <div className="space-y-3">
+                {filteredJobs.map((job) => (
                   <button
                     key={job.id}
                     type="button"
                     onClick={() => setSelectedId(job.id)}
-                    aria-pressed={isSelected}
+                    aria-pressed={selectedJob?.id === job.id}
                     className={[
-                      'w-full text-left rounded-[16px] p-4 transition-colors duration-200 cursor-pointer',
-                      isSelected
+                      'w-full text-left rounded-[16px] p-4 transition-colors cursor-pointer',
+                      selectedJob?.id === job.id
                         ? 'border-2 border-solid border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)]'
                         : 'border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-hover)]',
                     ].join(' ')}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                        {job.title}
-                      </h3>
-                      <StatusBadge variant={job.isLocalPreview ? 'info' : 'sample'}>
-                        {job.isLocalPreview ? 'Local Preview' : 'Sample'}
-                      </StatusBadge>
+                      <h3 className="text-sm font-semibold">{job.title}</h3>
+                      {job.is_sample && <StatusBadge variant="sample">Sample</StatusBadge>}
                     </div>
                     <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      {job.company} • {job.location}
-                    </p>
-                    <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                      {job.requiredSkills.length} mandatory • {job.preferredSkills.length} preferred
+                      {job.company || 'Unspecified'} • {job.location || 'Unspecified'}
                     </p>
                   </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div className="lg:col-span-7">
-          {selectedJob ? (
-            <Card
-              elevated
-              padding="lg"
-              title={selectedJob.title}
-              subtitle={`${selectedJob.company} • ${selectedJob.location} • ${selectedJob.experienceLevel}`}
-              badge={
-                <StatusBadge variant={selectedJob.isLocalPreview ? 'info' : 'sample'}>
-                  {selectedJob.isLocalPreview ? 'Local Preview • User Reviewed' : 'Sample Template'}
-                </StatusBadge>
-              }
-            >
-              <div className="space-y-5">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Description
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[var(--color-text)] whitespace-pre-line">
-                    {selectedJob.description}
-                  </p>
-                </div>
-
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Mandatory Skills (solid border)
-                  </h3>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {selectedJob.requiredSkills.map((skill) => (
-                      <StatusBadge key={skill} variant="info" icon={CheckCircle2}>
-                        {skill}
-                      </StatusBadge>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                    Preferred Skills (dashed border)
-                  </h3>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {selectedJob.preferredSkills.map((skill) => (
-                      <StatusBadge key={skill} variant="warning">
-                        {skill}
-                      </StatusBadge>
-                    ))}
-                  </div>
-                </div>
-
-                {selectedJob.education?.length > 0 && (
+          <div className="lg:col-span-7">
+            {selectedJob ? (
+              <Card
+                elevated
+                padding="lg"
+                title={selectedJob.title}
+                subtitle={`${selectedJob.company || 'Unspecified'} • ${selectedJob.location || 'Unspecified'}`}
+                badge={selectedJob.is_sample ? <StatusBadge variant="sample">Sample Template</StatusBadge> : null}
+              >
+                <div className="space-y-5">
+                  <p className="text-sm whitespace-pre-line">{selectedJob.raw_description}</p>
                   <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                      Education
-                    </h3>
-                    <ul className="mt-1 list-disc pl-5 text-sm space-y-1">
-                      {selectedJob.education.map((e) => (
-                        <li key={e}>{e}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {selectedJob.responsibilities?.length > 0 && (
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                      Responsibilities
-                    </h3>
-                    <ul className="mt-1 list-disc pl-5 text-sm space-y-1">
-                      {selectedJob.responsibilities.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {selectedJob.certifications?.length > 0 && (
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                      Certifications
+                      Mandatory Skills
                     </h3>
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {selectedJob.certifications.map((c) => (
-                        <StatusBadge key={c} variant="info">
-                          {c}
+                      {(selectedJob.parsed_json?.mandatory_skills || []).map((s) => (
+                        <StatusBadge key={s.slug || s.name} variant="success" icon={CheckCircle2}>
+                          {s.name}
                         </StatusBadge>
                       ))}
                     </div>
                   </div>
-                )}
-
-                {selectedJob.keywords?.length > 0 && (
                   <div>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-                      Keywords
+                      Preferred Skills
                     </h3>
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                      {selectedJob.keywords.join(' • ')}
-                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {(selectedJob.parsed_json?.preferred_skills || []).map((s) => (
+                        <StatusBadge key={s.slug || s.name} variant="warning">
+                          {s.name}
+                        </StatusBadge>
+                      ))}
+                    </div>
                   </div>
-                )}
-
-                <div className="flex flex-wrap gap-3 border-t border-[var(--color-border)] pt-4">
-                  <Link to="/matches">
-                    <Button variant="primary" size="sm">
-                      View Sample Match Result
-                    </Button>
-                  </Link>
-                  {selectedJob.isSample && (
-                    <Button variant="secondary" size="sm" disabled>
-                      Edit Template (Read-Only Sample)
-                    </Button>
-                  )}
+                  <div className="flex flex-wrap gap-3 border-t border-[var(--color-border)] pt-4">
+                    <Link to={`/matches?jobId=${selectedJob.id}`}>
+                      <Button variant="primary" size="sm">Match Against Resume</Button>
+                    </Link>
+                    {!selectedJob.is_sample && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={Trash2}
+                        onClick={() => handleDeleteJob(selectedJob.id)}
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Card>
-          ) : (
-            <EmptyState
-              title="Select a job description"
-              description="Choose a role on the left or click Add Job to parse a new description."
-            />
-          )}
+              </Card>
+            ) : (
+              <EmptyState
+                title="Select a job description"
+                description="Choose a saved job on the left or add a new one."
+              />
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         maxWidth="max-w-2xl"
         title={step === 'input' ? 'Add Job Description' : 'Review & Edit Extracted Details'}
-        description={
-          step === 'input'
-            ? 'Paste title, company, and description to preview extracted skills, experience, education, responsibilities, certifications, and keywords.'
-            : 'Review and adjust every extracted field before saving (local preview until backend runs).'
-        }
         footer={
           step === 'input' ? (
             <>
-              <Button variant="secondary" onClick={() => setModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" icon={Sparkles} onClick={handleExtract}>
+              <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+              <Button variant="primary" icon={Sparkles} loading={parsing} onClick={handleParse}>
                 Extract Details
               </Button>
             </>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setStep('input')}>
-                Back to Text
-              </Button>
-              <Button variant="primary" onClick={handleSaveReviewed}>
-                Save Job (Local Preview)
-              </Button>
+              <Button variant="secondary" onClick={() => setStep('input')}>Back</Button>
+              <Button variant="primary" loading={saving} onClick={handleSave}>Save Job</Button>
             </>
           )
         }
       >
+        {modalError && <div className="mb-4"><ErrorState title="Validation error" message={modalError} /></div>}
         {step === 'input' ? (
           <div className="space-y-4">
-            <div className="flex items-start gap-2 rounded-[12px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] p-3 text-xs">
-              <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <p>
-                Local preview parser mirrors our backend taxonomy rules (e.g.,{' '}
-                <code>JS → JavaScript</code>, <code>Java ≠ JavaScript</code>). Backend spaCy
-                extraction uses <code>POST /api/v1/job-descriptions/parse</code>.
-              </p>
-            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
-                label="Job title"
-                placeholder="e.g., Senior FastAPI Engineer"
-                value={draftTitle}
-                onChange={(e) => setDraftTitle(e.target.value)}
-                error={formError && draftTitle.trim().length < 2 ? formError : ''}
-              />
-              <Input
-                label="Company"
-                placeholder="e.g., Acme Corp"
-                value={draftCompany}
-                onChange={(e) => setDraftCompany(e.target.value)}
-              />
+              <Input label="Job title" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <Input label="Company" value={company} onChange={(e) => setCompany(e.target.value)} />
             </div>
-            <Input
-              label="Location (optional)"
-              placeholder="e.g., Remote"
-              value={draftLocation}
-              onChange={(e) => setDraftLocation(e.target.value)}
-            />
+            <Input label="Location (optional)" value={location} onChange={(e) => setLocation(e.target.value)} />
             <Input
               as="textarea"
               rows={7}
               label="Pasted job description"
-              placeholder="Paste Requirements, Preferred, Responsibilities, Education, Certifications..."
-              value={draftDesc}
-              onChange={(e) => setDraftDesc(e.target.value)}
-              error={formError && draftDesc.trim().length < 20 ? formError : ''}
+              value={rawDesc}
+              onChange={(e) => setRawDesc(e.target.value)}
             />
           </div>
         ) : (
           reviewed && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input
-                  label="Title"
-                  value={reviewed.title}
-                  onChange={(e) => setReviewed((p) => ({ ...p, title: e.target.value }))}
-                />
-                <Input
-                  label="Experience requirement"
-                  value={reviewed.experienceLevel}
-                  onChange={(e) => setReviewed((p) => ({ ...p, experienceLevel: e.target.value }))}
-                />
-              </div>
-
-              <EditableTagSection
+              <EditableSkillList
                 title="Mandatory Skills"
-                hint="Required skills (solid border). Click swap icon to move to Preferred."
-                items={reviewed.mandatorySkills}
+                items={reviewed.mandatory_skills || []}
                 variant="success"
-                placeholder="Add mandatory skill..."
-                inputLabel="Add mandatory skill"
                 moveLabel="Move to preferred"
-                onMove={(s) => moveSkill(s, 'mandatorySkills', 'preferredSkills')}
-                onAdd={(val) =>
+                onMove={(item) => moveSkill(item, 'mandatory_skills', 'preferred_skills')}
+                onAdd={(item) =>
                   setReviewed((p) => ({
                     ...p,
-                    mandatorySkills: p.mandatorySkills.includes(val)
-                      ? p.mandatorySkills
-                      : [...p.mandatorySkills, val],
+                    mandatory_skills: [...(p.mandatory_skills || []), item],
                   }))
                 }
-                onRemove={(val) =>
+                onRemove={(item) =>
                   setReviewed((p) => ({
                     ...p,
-                    mandatorySkills: p.mandatorySkills.filter((s) => s !== val),
+                    mandatory_skills: (p.mandatory_skills || []).filter((x) => x.slug !== item.slug),
                   }))
                 }
               />
-
-              <EditableTagSection
+              <EditableSkillList
                 title="Preferred Skills"
-                hint="Nice-to-have skills (dashed border). Click swap icon to promote to Mandatory."
-                items={reviewed.preferredSkills}
+                items={reviewed.preferred_skills || []}
                 variant="warning"
-                placeholder="Add preferred skill..."
-                inputLabel="Add preferred skill"
                 moveLabel="Move to mandatory"
-                onMove={(s) => moveSkill(s, 'preferredSkills', 'mandatorySkills')}
-                onAdd={(val) =>
+                onMove={(item) => moveSkill(item, 'preferred_skills', 'mandatory_skills')}
+                onAdd={(item) =>
                   setReviewed((p) => ({
                     ...p,
-                    preferredSkills: p.preferredSkills.includes(val)
-                      ? p.preferredSkills
-                      : [...p.preferredSkills, val],
+                    preferred_skills: [...(p.preferred_skills || []), item],
                   }))
                 }
-                onRemove={(val) =>
+                onRemove={(item) =>
                   setReviewed((p) => ({
                     ...p,
-                    preferredSkills: p.preferredSkills.filter((s) => s !== val),
+                    preferred_skills: (p.preferred_skills || []).filter((x) => x.slug !== item.slug),
                   }))
-                }
-              />
-
-              <EditableTagSection
-                title="Education"
-                items={reviewed.education}
-                variant="info"
-                placeholder="Add degree requirement..."
-                inputLabel="Add education requirement"
-                onAdd={(val) => setReviewed((p) => ({ ...p, education: [...p.education, val] }))}
-                onRemove={(val) =>
-                  setReviewed((p) => ({ ...p, education: p.education.filter((x) => x !== val) }))
-                }
-              />
-
-              <EditableTagSection
-                title="Responsibilities"
-                items={reviewed.responsibilities}
-                variant="info"
-                placeholder="Add responsibility bullet..."
-                inputLabel="Add responsibility"
-                onAdd={(val) =>
-                  setReviewed((p) => ({ ...p, responsibilities: [...p.responsibilities, val] }))
-                }
-                onRemove={(val) =>
-                  setReviewed((p) => ({
-                    ...p,
-                    responsibilities: p.responsibilities.filter((x) => x !== val),
-                  }))
-                }
-              />
-
-              <EditableTagSection
-                title="Certifications"
-                items={reviewed.certifications}
-                variant="info"
-                placeholder="Add certification..."
-                inputLabel="Add certification"
-                onAdd={(val) =>
-                  setReviewed((p) => ({ ...p, certifications: [...p.certifications, val] }))
-                }
-                onRemove={(val) =>
-                  setReviewed((p) => ({
-                    ...p,
-                    certifications: p.certifications.filter((x) => x !== val),
-                  }))
-                }
-              />
-
-              <EditableTagSection
-                title="Keywords"
-                items={reviewed.keywords}
-                variant="info"
-                placeholder="Add keyword..."
-                inputLabel="Add keyword"
-                onAdd={(val) => setReviewed((p) => ({ ...p, keywords: [...p.keywords, val] }))}
-                onRemove={(val) =>
-                  setReviewed((p) => ({ ...p, keywords: p.keywords.filter((x) => x !== val) }))
                 }
               />
             </div>

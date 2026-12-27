@@ -1,12 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
+  Download,
   Edit3,
-  FileText,
-  Info,
   Plus,
-  RotateCcw,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -15,276 +14,324 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Input,
+  Modal,
   Skeleton,
   StatusBadge,
   useToast,
 } from '../components';
-import { SAMPLE_RESUME } from '../utils/sampleData';
-
-function cloneSample() {
-  return {
-    contact: {
-      name: SAMPLE_RESUME.candidateName,
-      email: SAMPLE_RESUME.contactEmail,
-      phone: SAMPLE_RESUME.contactPhone,
-      location: SAMPLE_RESUME.contactLocation,
-    },
-    skills: SAMPLE_RESUME.skills.map((s) => ({ ...s })),
-    education: SAMPLE_RESUME.sections.education.map((e) => ({ ...e })),
-    experience: SAMPLE_RESUME.sections.experience.map((e) => ({
-      ...e,
-      highlights: [...e.highlights],
-    })),
-    projects: SAMPLE_RESUME.sections.projects.map((p) => ({ ...p })),
-    certifications: SAMPLE_RESUME.sections.certifications.map((c) => ({ ...c })),
-  };
-}
+import { resumesApi } from '../api/services';
+import { normalizeApiError } from '../api/client';
 
 export function ResumeAnalysisPage() {
+  const [params, setParams] = useSearchParams();
   const { showToast } = useToast();
-  const [data, setData] = useState(cloneSample);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [resumes, setResumes] = useState([]);
+  const [detail, setDetail] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [busyAction, setBusyAction] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const [draftContact, setDraftContact] = useState({ name: '', email: '', phone: '', location: '' });
+  const [draftTechSkills, setDraftTechSkills] = useState([]);
+  const [draftSoftSkills, setDraftSoftSkills] = useState([]);
+  const [newSkill, setNewSkill] = useState('');
+  const [newSkillKind, setNewSkillKind] = useState('technical');
   const [skillQuery, setSkillQuery] = useState('');
   const [kindFilter, setKindFilter] = useState('all');
-  const [showSkeletonPreview, setShowSkeletonPreview] = useState(false);
-  const [newSkillName, setNewSkillName] = useState('');
-  const [newSkillKind, setNewSkillKind] = useState('technical');
-  const [newCertName, setNewCertName] = useState('');
+
+  const selectedId = params.get('id');
+
+  const hydrateDrafts = (nlp) => {
+    const c = nlp?.contact || {};
+    setDraftContact({
+      name: c.name?.value || '',
+      email: c.email?.value || '',
+      phone: c.phone?.value || '',
+      location: c.location?.value || '',
+    });
+    setDraftTechSkills(nlp?.technical_skills || []);
+    setDraftSoftSkills(nlp?.soft_skills || []);
+  };
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await resumesApi.list();
+      setResumes(list || []);
+      const targetId = selectedId || list?.[0]?.id;
+      if (targetId) {
+        const d = await resumesApi.get(targetId);
+        setDetail(d);
+        hydrateDrafts(d.sections_json?.nlp_extraction);
+      } else {
+        setDetail(null);
+      }
+    } catch (err) {
+      setError(normalizeApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const nlp = detail?.sections_json?.nlp_extraction || null;
+  const allSkills = useMemo(
+    () => [
+      ...draftTechSkills.map((s) => ({ ...s, kind: 'technical' })),
+      ...draftSoftSkills.map((s) => ({ ...s, kind: 'soft' })),
+    ],
+    [draftTechSkills, draftSoftSkills]
+  );
 
   const filteredSkills = useMemo(() => {
     const q = skillQuery.trim().toLowerCase();
-    return data.skills.filter((s) => {
+    return allSkills.filter((s) => {
       if (kindFilter !== 'all' && s.kind !== kindFilter) return false;
-      if (
-        q &&
-        !s.name.toLowerCase().includes(q) &&
-        !s.category.toLowerCase().includes(q) &&
-        !(s.evidence || '').toLowerCase().includes(q)
-      ) {
+      if (q && !s.name.toLowerCase().includes(q) && !(s.evidence || '').toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [data.skills, skillQuery, kindFilter]);
+  }, [allSkills, skillQuery, kindFilter]);
+
+  const handleRunExtract = async () => {
+    if (!detail) return;
+    setBusyAction(true);
+    try {
+      await resumesApi.extractNlp(detail.id);
+      await loadData();
+      showToast({ variant: 'success', title: 'Extraction complete', message: 'Skills and entities updated.' });
+    } catch (err) {
+      showToast({ variant: 'error', title: 'Extraction failed', message: normalizeApiError(err).message });
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleReprocess = async () => {
+    if (!detail) return;
+    setBusyAction(true);
+    try {
+      await resumesApi.reprocess(detail.id);
+      await loadData();
+      showToast({ variant: 'info', title: 'Reprocessed', message: 'Resume extraction refreshed.' });
+    } catch (err) {
+      showToast({ variant: 'error', title: 'Reprocess failed', message: normalizeApiError(err).message });
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleSaveCorrections = async () => {
+    if (!detail) return;
+    setSaving(true);
+    try {
+      await resumesApi.correctExtraction(detail.id, {
+        contact: draftContact,
+        technical_skills: draftTechSkills.map((s) => ({
+          slug: s.slug || s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          name: s.name,
+          category: s.category || 'other',
+          kind: 'technical',
+        })),
+        soft_skills: draftSoftSkills.map((s) => ({
+          slug: s.slug || s.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          name: s.name,
+          category: s.category || 'soft_skill',
+          kind: 'soft',
+        })),
+      });
+      setEditing(false);
+      await loadData();
+      showToast({ variant: 'success', title: 'Saved', message: 'Corrections saved with 100% manual confidence.' });
+    } catch (err) {
+      showToast({ variant: 'error', title: 'Save failed', message: normalizeApiError(err).message });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleAddSkill = () => {
-    const trimmed = newSkillName.trim();
-    if (!trimmed) return;
-    const slug = trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    if (data.skills.some((s) => s.id === slug)) {
-      showToast({
-        variant: 'warning',
-        title: 'Skill exists',
-        message: `${trimmed} is already listed.`,
-      });
-      return;
+    const val = newSkill.trim();
+    if (!val) return;
+    const slug = val.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const item = {
+      slug,
+      name: val,
+      category: newSkillKind === 'soft' ? 'soft_skill' : 'custom',
+      kind: newSkillKind,
+      source: 'manual_edit',
+      evidence: 'Edited by user',
+      confidence: 1.0,
+    };
+    if (newSkillKind === 'soft') {
+      if (!draftSoftSkills.some((s) => s.slug === slug)) setDraftSoftSkills((p) => [item, ...p]);
+    } else {
+      if (!draftTechSkills.some((s) => s.slug === slug)) setDraftTechSkills((p) => [item, ...p]);
     }
-    setData((prev) => ({
-      ...prev,
-      skills: [
-        {
-          id: slug,
-          name: trimmed,
-          category: newSkillKind === 'soft' ? 'Soft Skill' : 'Custom',
-          kind: newSkillKind,
-          source: 'manual_edit',
-          evidence: 'Edited by user',
-          confidence: 1.0,
-        },
-        ...prev.skills,
-      ],
-    }));
-    setNewSkillName('');
+    setNewSkill('');
   };
 
-  const handleRemoveSkill = (id) => {
-    setData((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((s) => s.id !== id),
-    }));
+  const handleDownload = async () => {
+    if (!detail) return;
+    try {
+      const blob = await resumesApi.downloadBlob(detail.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = detail.original_filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showToast({ variant: 'error', title: 'Download failed', message: normalizeApiError(err).message });
+    }
   };
 
-  const handleAddCertification = () => {
-    const trimmed = newCertName.trim();
-    if (!trimmed) return;
-    setData((prev) => ({
-      ...prev,
-      certifications: [
-        ...prev.certifications,
-        {
-          name: trimmed,
-          issuer: 'Manual entry',
-          year: '—',
-          evidence: 'Edited by user',
-          confidence: 1.0,
-          source: 'manual_edit',
-        },
-      ],
-    }));
-    setNewCertName('');
-  };
-
-  const handleSaveCorrections = () => {
-    setEditing(false);
-    showToast({
-      variant: 'success',
-      title: 'Corrections saved locally',
-      message:
-        'Local preview updated (100% manual confidence). Server persistence via PATCH /api/v1/resumes/{id}/extraction connects once backend is running.',
-    });
-  };
-
-  const handleReset = () => {
-    setData(cloneSample());
-    setEditing(false);
-    showToast({
-      variant: 'info',
-      title: 'Sample restored',
-      message: 'All extracted sample fields were reset.',
-    });
+  const handleDelete = async () => {
+    if (!detail) return;
+    try {
+      await resumesApi.remove(detail.id);
+      setConfirmDelete(false);
+      setParams({});
+      await loadData();
+      showToast({ variant: 'success', title: 'Deleted', message: 'Resume and stored file removed.' });
+    } catch (err) {
+      showToast({ variant: 'error', title: 'Delete failed', message: normalizeApiError(err).message });
+    }
   };
 
   return (
     <AppShell
       title="Resume Analysis"
-      subtitle="Structured extraction with evidence, confidence scores, and manual correction."
-      isSample
+      subtitle="Review and correct extracted skills, contact details, and sections."
       actions={
-        <div className="flex items-center gap-2">
-          <Button
-            variant={editing ? 'primary' : 'secondary'}
-            size="sm"
-            icon={Edit3}
-            onClick={() => (editing ? handleSaveCorrections() : setEditing(true))}
-          >
-            {editing ? 'Save Corrections' : 'Edit Extracted Data'}
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setShowSkeletonPreview((prev) => !prev)}
-          >
-            {showSkeletonPreview ? 'Show Analysis' : 'Preview Loading'}
-          </Button>
-        </div>
+        detail && (
+          <div className="flex items-center gap-2">
+            <Button
+              variant={editing ? 'primary' : 'secondary'}
+              size="sm"
+              icon={Edit3}
+              loading={saving}
+              onClick={() => (editing ? handleSaveCorrections() : setEditing(true))}
+            >
+              {editing ? 'Save Corrections' : 'Edit Extracted Data'}
+            </Button>
+            <Button variant="secondary" size="sm" icon={Download} onClick={handleDownload}>
+              PDF
+            </Button>
+          </div>
+        )
       }
     >
-      {showSkeletonPreview ? (
+      {loading ? (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <Skeleton variant="card" className="lg:col-span-4" label="Loading resume summary" />
+          <Skeleton variant="card" className="lg:col-span-4" label="Loading resume details" />
           <Skeleton variant="card" className="lg:col-span-8" label="Loading extracted skills" />
-          <Skeleton variant="card" className="lg:col-span-12" label="Loading parsed sections" />
         </div>
+      ) : error ? (
+        <ErrorState
+          title="Could not load resume analysis"
+          message={error.message}
+          requestId={error.request_id}
+          onRetry={loadData}
+        />
+      ) : !detail ? (
+        <EmptyState
+          title="No resumes uploaded yet"
+          description="Upload a PDF resume to inspect extracted contact info, skills, and sections."
+          actionLabel="Upload Resume"
+          onAction={() => {
+            window.location.href = '/resumes/upload';
+          }}
+        />
       ) : (
         <div className="space-y-6">
-          {editing && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-surface)] p-4 text-sm">
-              <div className="flex items-start gap-2.5">
-                <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <p>
-                  Editing local sample preview. Manual additions receive{' '}
-                  <strong>100% confidence (manual_edit)</strong>. Backend persistence uses{' '}
-                  <code>PATCH /api/v1/resumes/{'{id}'}/extraction</code>.
-                </p>
-              </div>
-              <Button variant="secondary" size="sm" icon={RotateCcw} onClick={handleReset}>
-                Reset Sample
-              </Button>
+          {resumes.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {resumes.map((r) => (
+                <Button
+                  key={r.id}
+                  size="sm"
+                  variant={r.id === detail.id ? 'primary' : 'secondary'}
+                  onClick={() => setParams({ id: r.id })}
+                >
+                  {r.original_filename}
+                </Button>
+              ))}
             </div>
+          )}
+
+          {detail.status !== 'completed' && (
+            <ErrorState
+              title={`Status: ${detail.status}`}
+              message={detail.error_message || 'Text extraction did not complete.'}
+              retryLabel="Reprocess Resume"
+              onRetry={handleReprocess}
+            />
           )}
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <Card
               className="lg:col-span-4"
-              title={data.contact.name}
-              subtitle={data.contact.location}
-              badge={<StatusBadge variant="sample">Sample</StatusBadge>}
+              title={draftContact.name || detail.original_filename}
+              subtitle={draftContact.location || 'Location not detected'}
             >
               {editing ? (
                 <div className="space-y-3">
                   <Input
                     label="Full name"
-                    value={data.contact.name}
-                    onChange={(e) =>
-                      setData((prev) => ({
-                        ...prev,
-                        contact: { ...prev.contact, name: e.target.value },
-                      }))
-                    }
+                    value={draftContact.name}
+                    onChange={(e) => setDraftContact((p) => ({ ...p, name: e.target.value }))}
                   />
                   <Input
                     label="Email"
-                    value={data.contact.email}
-                    onChange={(e) =>
-                      setData((prev) => ({
-                        ...prev,
-                        contact: { ...prev.contact, email: e.target.value },
-                      }))
-                    }
+                    value={draftContact.email}
+                    onChange={(e) => setDraftContact((p) => ({ ...p, email: e.target.value }))}
                   />
                   <Input
                     label="Phone"
-                    value={data.contact.phone}
-                    onChange={(e) =>
-                      setData((prev) => ({
-                        ...prev,
-                        contact: { ...prev.contact, phone: e.target.value },
-                      }))
-                    }
+                    value={draftContact.phone}
+                    onChange={(e) => setDraftContact((p) => ({ ...p, phone: e.target.value }))}
                   />
                   <Input
                     label="Location"
-                    value={data.contact.location}
-                    onChange={(e) =>
-                      setData((prev) => ({
-                        ...prev,
-                        contact: { ...prev.contact, location: e.target.value },
-                      }))
-                    }
+                    value={draftContact.location}
+                    onChange={(e) => setDraftContact((p) => ({ ...p, location: e.target.value }))}
                   />
                 </div>
               ) : (
                 <div className="space-y-3 text-sm">
-                  <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
-                    <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{SAMPLE_RESUME.originalFilename}</span>
-                  </div>
                   <p className="text-xs text-[var(--color-text-muted)]">
-                    {data.contact.email} • {data.contact.phone}
+                    {draftContact.email || 'No email'} • {draftContact.phone || 'No phone'}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <StatusBadge variant="success">Completed</StatusBadge>
-                    <StatusBadge variant="info">{SAMPLE_RESUME.extractionMethod}</StatusBadge>
+                    <StatusBadge variant={detail.status === 'completed' ? 'success' : 'warning'}>
+                      {detail.status}
+                    </StatusBadge>
+                    {detail.extraction_method && (
+                      <StatusBadge variant="info">{detail.extraction_method}</StatusBadge>
+                    )}
                   </div>
-                  <dl className="grid grid-cols-2 gap-3 border-t border-[var(--color-border)] pt-3 text-xs">
-                    <div>
-                      <dt className="text-[var(--color-text-muted)]">Pages</dt>
-                      <dd className="mt-0.5 font-semibold tabular-nums">{SAMPLE_RESUME.pageCount}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--color-text-muted)]">Technical</dt>
-                      <dd className="mt-0.5 font-semibold tabular-nums">
-                        {data.skills.filter((s) => s.kind === 'technical').length}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--color-text-muted)]">Soft Skills</dt>
-                      <dd className="mt-0.5 font-semibold tabular-nums">
-                        {data.skills.filter((s) => s.kind === 'soft').length}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[var(--color-text-muted)]">Total Skills</dt>
-                      <dd className="mt-0.5 font-semibold tabular-nums">{data.skills.length}</dd>
-                    </div>
-                  </dl>
-                  <div className="pt-2">
-                    <Link to="/matches" className="block">
-                      <Button variant="primary" fullWidth size="sm">
-                        Compare With Job
-                      </Button>
+                  <div className="flex flex-wrap gap-2 pt-3 border-t border-[var(--color-border)]">
+                    <Button size="sm" variant="secondary" icon={RefreshCw} loading={busyAction} onClick={handleRunExtract}>
+                      Re-run NLP
+                    </Button>
+                    <Link to="/matches">
+                      <Button size="sm" variant="primary">Compare With Job</Button>
                     </Link>
+                    <Button size="sm" variant="ghost" icon={Trash2} onClick={() => setConfirmDelete(true)}>
+                      Delete
+                    </Button>
                   </div>
                 </div>
               )}
@@ -293,7 +340,7 @@ export function ResumeAnalysisPage() {
             <Card
               className="lg:col-span-8"
               title="Extracted Skills & Evidence"
-              subtitle="spaCy PhraseMatcher + synonym rules (e.g. JS → JavaScript). No naive substring matching."
+              subtitle="spaCy PhraseMatcher results; manual edits are stored at 100% confidence."
               actions={
                 <div className="w-48 sm:w-56">
                   <Input
@@ -306,9 +353,9 @@ export function ResumeAnalysisPage() {
                 </div>
               }
             >
-              <div className="mb-4 flex flex-wrap items-center gap-2">
+              <div className="mb-4 flex flex-wrap gap-2">
                 {[
-                  { key: 'all', label: 'All Skills' },
+                  { key: 'all', label: 'All' },
                   { key: 'technical', label: 'Technical' },
                   { key: 'soft', label: 'Soft Skills' },
                 ].map((f) => (
@@ -316,7 +363,6 @@ export function ResumeAnalysisPage() {
                     key={f.key}
                     size="sm"
                     variant={kindFilter === f.key ? 'primary' : 'secondary'}
-                    aria-pressed={kindFilter === f.key}
                     onClick={() => setKindFilter(f.key)}
                   >
                     {f.label}
@@ -325,19 +371,13 @@ export function ResumeAnalysisPage() {
               </div>
 
               {editing && (
-                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3">
-                  <div className="flex-1 min-w-0">
+                <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end">
+                  <div className="flex-1">
                     <Input
                       label="Add missing skill"
-                      placeholder="e.g., Docker or Leadership"
-                      value={newSkillName}
-                      onChange={(e) => setNewSkillName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAddSkill();
-                        }
-                      }}
+                      placeholder="e.g., Docker"
+                      value={newSkill}
+                      onChange={(e) => setNewSkill(e.target.value)}
                     />
                   </div>
                   <select
@@ -357,72 +397,57 @@ export function ResumeAnalysisPage() {
 
               {filteredSkills.length === 0 ? (
                 <EmptyState
-                  title="No skills match that filter"
-                  description="Try clearing your search to inspect all detected sample skills."
-                  actionLabel="Clear filter"
-                  onAction={() => {
-                    setSkillQuery('');
-                    setKindFilter('all');
-                  }}
+                  title="No skills extracted yet"
+                  description="Click Re-run NLP or use Edit Extracted Data to add skills manually."
+                  actionLabel={detail.status === 'completed' ? 'Run NLP Extraction' : undefined}
+                  onAction={detail.status === 'completed' ? handleRunExtract : undefined}
                 />
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {filteredSkills.map((skill) => {
-                    const pct = Math.round(skill.confidence * 100);
-                    const isManual = skill.source === 'manual_edit';
+                  {filteredSkills.map((s) => {
+                    const pct = Math.round(Number(s.confidence || 0) * 100);
+                    const isManual = s.source === 'manual_edit';
                     return (
                       <div
-                        key={skill.id}
+                        key={`${s.kind}-${s.slug || s.name}`}
                         className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] p-3.5"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="text-sm font-semibold">{skill.name}</span>
-                            <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                              {skill.category} • {isManual ? 'Manual edit' : skill.kind}
+                          <div>
+                            <p className="text-sm font-semibold">{s.name}</p>
+                            <p className="text-xs text-[var(--color-text-muted)]">
+                              {s.category} • {isManual ? 'manual_edit' : s.kind}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1.5">
                             {isManual ? (
                               <StatusBadge variant="success" icon={CheckCircle2}>
                                 100%
                               </StatusBadge>
                             ) : (
-                              <span className="text-xs font-semibold tabular-nums text-[var(--color-text-muted)]">
-                                {pct}%
-                              </span>
+                              <span className="text-xs font-semibold tabular-nums">{pct}%</span>
                             )}
                             {editing && (
                               <button
                                 type="button"
-                                aria-label={`Remove skill ${skill.name}`}
-                                onClick={() => handleRemoveSkill(skill.id)}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)] hover:bg-[var(--color-hover)] cursor-pointer"
+                                aria-label={`Remove ${s.name}`}
+                                onClick={() =>
+                                  s.kind === 'soft'
+                                    ? setDraftSoftSkills((p) => p.filter((x) => x.slug !== s.slug))
+                                    : setDraftTechSkills((p) => p.filter((x) => x.slug !== s.slug))
+                                }
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)] cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                             )}
                           </div>
                         </div>
-
-                        <p className="mt-2 text-xs italic text-[var(--color-text-muted)]">
-                          Evidence: “{skill.evidence}”
-                        </p>
-
-                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full border border-[var(--color-border)] bg-[var(--color-bg)]">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${pct}%`,
-                              backgroundColor:
-                                pct >= 88 ? 'var(--color-inverse-bg)' : 'transparent',
-                              backgroundImage:
-                                pct < 88
-                                  ? 'repeating-linear-gradient(45deg, var(--color-text), var(--color-text) 3px, transparent 3px, transparent 6px)'
-                                  : 'none',
-                            }}
-                          />
-                        </div>
+                        {s.evidence && (
+                          <p className="mt-2 text-xs italic text-[var(--color-text-muted)]">
+                            Evidence: “{s.evidence}”
+                          </p>
+                        )}
                       </div>
                     );
                   })}
@@ -431,120 +456,62 @@ export function ResumeAnalysisPage() {
             </Card>
           </div>
 
-          <Card
-            title="How Confidence Is Calculated"
-            subtitle="Deterministic additive rubric — 100% is reserved for manual user edits."
-          >
-            <p className="text-sm text-[var(--color-text-muted)]">
-              {SAMPLE_RESUME.confidenceFormula}
-            </p>
-          </Card>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Card title="Experience">
-              <div className="space-y-5">
-                {data.experience.map((exp, idx) => (
-                  <div
-                    key={`${exp.title}-${idx}`}
-                    className="border-b last:border-b-0 border-[var(--color-border)] pb-4 last:pb-0"
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-sm font-semibold">{exp.title}</h3>
-                      <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
-                        {exp.period} • {Math.round((exp.confidence || 0) * 100)}%
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--color-text-muted)]">{exp.organization}</p>
-                    <ul className="mt-2 list-disc pl-4 space-y-1 text-sm text-[var(--color-text)]">
-                      {exp.highlights.map((h) => (
-                        <li key={h}>{h}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </Card>
-
-            <div className="space-y-6">
+          {nlp && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               <Card title="Education">
-                {data.education.map((edu, idx) => (
-                  <div key={`${edu.degree}-${idx}`} className="space-y-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-sm font-semibold">{edu.degree}</h3>
-                      <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
-                        {Math.round((edu.confidence || 0) * 100)}%
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      {edu.institution} • {edu.period}
-                    </p>
-                    <p className="text-xs italic text-[var(--color-text-muted)]">
-                      Evidence: “{edu.evidence}”
-                    </p>
-                  </div>
-                ))}
+                {(nlp.education || []).length === 0 ? (
+                  <p className="text-sm text-[var(--color-text-muted)]">None detected.</p>
+                ) : (
+                  <ul className="space-y-2 list-none p-0 m-0 text-sm">
+                    {nlp.education.map((e, i) => (
+                      <li key={i}>
+                        <strong>{e.degree}</strong> {e.institution ? `• ${e.institution}` : ''}{' '}
+                        {e.period ? `(${e.period})` : ''}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Card>
-
-              <Card title="Projects">
-                {data.projects.map((proj, idx) => (
-                  <div key={`${proj.name}-${idx}`} className="space-y-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-sm font-semibold">{proj.name}</h3>
-                      <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
-                        {Math.round((proj.confidence || 0) * 100)}%
-                      </span>
-                    </div>
-                    <p className="text-sm text-[var(--color-text-muted)]">{proj.detail}</p>
-                  </div>
-                ))}
-              </Card>
-
-              <Card title="Certifications">
-                <div className="space-y-3">
-                  {data.certifications.map((cert, idx) => (
-                    <div key={`${cert.name}-${idx}`} className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="text-sm font-semibold">{cert.name}</h3>
-                        <p className="text-xs text-[var(--color-text-muted)]">
-                          {cert.issuer} • {cert.year} • {Math.round((cert.confidence || 0) * 100)}%
-                        </p>
-                      </div>
-                      {editing && (
-                        <button
-                          type="button"
-                          aria-label={`Remove certification ${cert.name}`}
-                          onClick={() =>
-                            setData((prev) => ({
-                              ...prev,
-                              certifications: prev.certifications.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-border)] hover:bg-[var(--color-hover)] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      )}
+              <Card title="Projects & Certifications">
+                <div className="space-y-3 text-sm">
+                  {(nlp.projects || []).map((p, i) => (
+                    <div key={`p-${i}`}>
+                      <strong>{p.name}</strong>: {p.description}
                     </div>
                   ))}
-                  {editing && (
-                    <div className="flex gap-2 pt-2">
-                      <Input
-                        placeholder="Add certification..."
-                        aria-label="Add certification"
-                        value={newCertName}
-                        onChange={(e) => setNewCertName(e.target.value)}
-                      />
-                      <Button variant="secondary" size="sm" icon={Plus} onClick={handleAddCertification}>
-                        Add
-                      </Button>
+                  {(nlp.certifications || []).map((c, i) => (
+                    <div key={`c-${i}`}>
+                      <StatusBadge variant="info">{c.name}</StatusBadge>
                     </div>
+                  ))}
+                  {(nlp.projects || []).length === 0 && (nlp.certifications || []).length === 0 && (
+                    <p className="text-[var(--color-text-muted)]">None detected.</p>
                   )}
                 </div>
               </Card>
             </div>
-          </div>
+          )}
         </div>
       )}
+
+      <Modal
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Delete resume?"
+        description="This permanently removes the resume record and private stored PDF."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={handleDelete}>
+              Delete Permanently
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm">{detail?.original_filename}</p>
+      </Modal>
     </AppShell>
   );
 }

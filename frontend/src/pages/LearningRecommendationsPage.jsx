@@ -1,137 +1,156 @@
-import { useMemo, useState } from 'react';
-import { Clock, ExternalLink, Search } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Clock, ExternalLink } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
-import { Button, Card, EmptyState, Input, StatusBadge } from '../components';
-import { SAMPLE_LEARNING_RESOURCES } from '../utils/sampleData';
-
-const DIFFICULTIES = ['All', 'Beginner', 'Intermediate'];
-const TYPES = ['All', 'Docs', 'Course', 'Project'];
+import { Button, Card, EmptyState, ErrorState, Skeleton, StatusBadge } from '../components';
+import { analysisApi } from '../api/services';
+import { normalizeApiError } from '../api/client';
 
 export function LearningRecommendationsPage() {
-  const [query, setQuery] = useState('');
-  const [difficulty, setDifficulty] = useState('All');
-  const [type, setType] = useState('All');
+  const [params] = useSearchParams();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [roadmap, setRoadmap] = useState(null);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return SAMPLE_LEARNING_RESOURCES.filter((res) => {
-      if (difficulty !== 'All' && res.difficulty !== difficulty) return false;
-      if (type !== 'All' && res.type !== type) return false;
-      if (
-        q &&
-        !res.title.toLowerCase().includes(q) &&
-        !res.skill.toLowerCase().includes(q) &&
-        !res.description.toLowerCase().includes(q)
-      ) {
-        return false;
+  const loadRoadmap = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      let id = params.get('id');
+      if (!id) {
+        const list = await analysisApi.list();
+        id = list?.[0]?.id || null;
       }
-      return true;
-    }).sort((a, b) => b.priority - a.priority);
-  }, [query, difficulty, type]);
+      if (!id) {
+        setRoadmap(null);
+      } else {
+        const res = await analysisApi.roadmap(id);
+        setRoadmap(res.roadmap || null);
+      }
+    } catch (err) {
+      setError(normalizeApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [params]);
+
+  useEffect(() => {
+    loadRoadmap();
+  }, [loadRoadmap]);
+
+  const groups = roadmap?.grouped_by_category || [];
 
   return (
     <AppShell
       title="Learning Recommendations"
-      subtitle="Curated sample catalog mapped to prioritized skill gaps."
-      isSample
+      subtitle="Ordered study roadmap backed by verified official documentation links."
     >
-      <div className="space-y-6">
-        <Card padding="md">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="w-full md:max-w-xs">
-              <Input
-                icon={Search}
-                placeholder="Search skill or resource..."
-                aria-label="Search learning recommendations"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+      {loading ? (
+        <div className="space-y-4">
+          <Skeleton variant="card" label="Loading roadmap summary" />
+          <Skeleton variant="card" label="Loading learning steps" />
+        </div>
+      ) : error ? (
+        <ErrorState title="Could not load recommendations" message={error.message} onRetry={loadRoadmap} />
+      ) : !roadmap || groups.length === 0 ? (
+        <EmptyState
+          title="No learning roadmap yet"
+          description="Run a resume-to-job match first to generate your personalized roadmap."
+          actionLabel="Go to Match Results"
+          onAction={() => {
+            window.location.href = '/matches';
+          }}
+        />
+      ) : (
+        <div className="space-y-6">
+          <Card title="Roadmap Summary" subtitle={`Estimated at ${roadmap.weekly_hours_assumed} hrs/week`}>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 text-sm">
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)]">Total Gaps</p>
+                <p className="text-2xl font-semibold tabular-nums">{roadmap.total_gaps}</p>
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)]">Mandatory</p>
+                <p className="text-2xl font-semibold tabular-nums">{roadmap.mandatory_count} ({roadmap.mandatory_hours}h)</p>
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)]">Preferred</p>
+                <p className="text-2xl font-semibold tabular-nums">{roadmap.preferred_count} ({roadmap.preferred_hours}h)</p>
+              </div>
+              <div>
+                <p className="text-xs text-[var(--color-text-muted)]">Est. Timeline</p>
+                <p className="text-2xl font-semibold tabular-nums">{roadmap.estimated_weeks} wks</p>
+              </div>
             </div>
+          </Card>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {DIFFICULTIES.map((d) => (
-                <Button
-                  key={d}
-                  size="sm"
-                  variant={difficulty === d ? 'primary' : 'secondary'}
-                  onClick={() => setDifficulty(d)}
-                  aria-pressed={difficulty === d}
-                >
-                  {d}
-                </Button>
-              ))}
-              <span className="mx-1 hidden sm:inline text-[var(--color-border-muted)]">|</span>
-              {TYPES.map((t) => (
-                <Button
-                  key={t}
-                  size="sm"
-                  variant={type === t ? 'primary' : 'secondary'}
-                  onClick={() => setType(t)}
-                  aria-pressed={type === t}
-                >
-                  {t}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </Card>
+          {roadmap.capstone_project && (
+            <Card
+              elevated
+              title={roadmap.capstone_project.title}
+              subtitle={`Portfolio capstone • ~${roadmap.capstone_project.estimated_hours} hrs`}
+            >
+              <p className="text-sm text-[var(--color-text-muted)]">{roadmap.capstone_project.brief}</p>
+            </Card>
+          )}
 
-        {filtered.length === 0 ? (
-          <EmptyState
-            title="No resources match your filters"
-            description="Reset filters to browse the full sample learning catalog."
-            actionLabel="Reset filters"
-            onAction={() => {
-              setQuery('');
-              setDifficulty('All');
-              setType('All');
-            }}
-          />
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {filtered.map((res) => (
-              <Card
-                key={res.id}
-                padding="md"
-                className="flex flex-col justify-between"
-                title={res.title}
-                subtitle={`${res.provider} • Focus: ${res.skill}`}
-                badge={<StatusBadge variant="sample">Sample</StatusBadge>}
-              >
-                <div className="space-y-4">
-                  <p className="text-sm text-[var(--color-text-muted)]">
-                    {res.description}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <StatusBadge
-                      variant={res.gapStatus === 'missing_required' ? 'error' : 'warning'}
-                    >
-                      {res.gapStatus === 'missing_required' ? 'Required Gap' : 'Preferred Gap'}
-                    </StatusBadge>
-                    <StatusBadge variant="info">{res.type}</StatusBadge>
-                    <StatusBadge variant="info">{res.difficulty}</StatusBadge>
-                  </div>
-                </div>
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] pt-4">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] tabular-nums">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                    Est. {res.estimatedHours} hrs • Priority {res.priority}
-                  </span>
-                  <a
-                    href={res.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
+          {groups.map((group) => (
+            <div key={group.category} className="space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">{group.category_label}</h2>
+                <span className="text-xs text-[var(--color-text-muted)] tabular-nums">
+                  {group.step_count} topic(s) • ~{group.estimated_hours}h
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {group.items.map((step) => (
+                  <Card
+                    key={step.skill_slug}
+                    title={`${step.order}. ${step.skill_name}`}
+                    subtitle={`Practice: ${step.practice_project}`}
+                    badge={
+                      <StatusBadge variant={step.requirement_type === 'mandatory' ? 'error' : 'warning'}>
+                        {step.requirement_type}
+                      </StatusBadge>
+                    }
                   >
-                    <Button variant="secondary" size="sm" iconRight={ExternalLink}>
-                      Open Docs
-                    </Button>
-                  </a>
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
+                    <div className="space-y-3 text-sm">
+                      <ul className="list-disc pl-5 space-y-1 text-xs text-[var(--color-text-muted)]">
+                        {(step.topics || []).map((t) => (
+                          <li key={t}>{t}</li>
+                        ))}
+                      </ul>
+                      {step.familiarity_note && (
+                        <p className="text-xs italic text-[var(--color-text-muted)]">{step.familiarity_note}</p>
+                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] tabular-nums">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />~{step.estimated_hours} hrs
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {(step.resources || []).length === 0 ? (
+                            <span className="text-xs text-[var(--color-text-muted)]">
+                              {step.resource_note || 'No verified link yet'}
+                            </span>
+                          ) : (
+                            step.resources.map((res) => (
+                              <a key={res.url} href={res.url} target="_blank" rel="noreferrer noopener">
+                                <Button variant="secondary" size="sm" iconRight={ExternalLink}>
+                                  {res.provider}
+                                </Button>
+                              </a>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </AppShell>
   );
 }

@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     llm_provider: Literal["disabled", "custom_http"] = "disabled"
     llm_api_key: str = ""
     llm_api_url: str = ""
+    # Matching engine fallback policy (False by default so missing embedding model fails loudly)
+    allow_tfidf_only_fallback: bool = False
+    embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     @field_validator("cookie_samesite", mode="before")
     @classmethod

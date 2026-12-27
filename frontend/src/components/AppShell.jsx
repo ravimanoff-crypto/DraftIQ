@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { MacToggle } from './MacToggle';
-import { StatusBadge } from './StatusBadge';
 import { useTheme } from '../context/ThemeContext';
 
-export function AppShell({ title, subtitle, isSample = true, actions, children }) {
+export function AppShell({ title, subtitle, actions, children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isDark, toggleTheme } = useTheme();
 
@@ -30,11 +29,6 @@ export function AppShell({ title, subtitle, isSample = true, actions, children }
                   <h1 className="truncate text-base sm:text-lg font-semibold text-[var(--color-text)]">
                     {title}
                   </h1>
-                  {isSample && (
-                    <span className="hidden sm:inline-flex shrink-0">
-                      <StatusBadge variant="sample">Sample</StatusBadge>
-                    </span>
-                  )}
                 </div>
                 {subtitle && (
                   <p className="hidden md:block truncate text-xs text-[var(--color-text-muted)]">
@@ -62,10 +56,9 @@ export function AppShell({ title, subtitle, isSample = true, actions, children }
         </header>
 
         <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {(isSample || actions) && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:hidden">
-              {isSample && <StatusBadge variant="sample">Sample Data</StatusBadge>}
-              {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && (
+            <div className="mb-4 flex flex-wrap items-center justify-end gap-2 sm:hidden">
+              {actions}
             </div>
           )}
           {children}
