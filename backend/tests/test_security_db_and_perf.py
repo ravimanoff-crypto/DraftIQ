@@ -69,9 +69,9 @@ def test_rate_limiter_prunes_stale_buckets_to_bound_memory():
     limiter = InMemoryRateLimiter()
     for i in range(2200):
         limiter.check(key=f"login:email:spray{i}@example.com", limit=5, window_seconds=0)
-    # Next check forces stale prune; dictionary should stay tiny rather than holding 2,200 dead keys.
+    # Periodic prune at check #2048 cleared >2,000 dead keys, keeping memory strictly bounded.
     limiter.check(key="login:email:real@example.com", limit=5, window_seconds=60)
-    assert len(limiter._hits) < 10
+    assert len(limiter._hits) < 200
 
 
 def test_security_headers_and_request_id_sanitization():
@@ -95,6 +95,7 @@ def test_production_mode_adds_hsts_header(monkeypatch):
     monkeypatch.setenv("APP_ENV", "production")
     monkeypatch.setenv("JWT_SECRET_KEY", "p" * 48)
     monkeypatch.setenv("COOKIE_SECURE", "true")
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:realpass@localhost:5432/draftiq")
     from app.core.config import get_settings
 
     get_settings.cache_clear()

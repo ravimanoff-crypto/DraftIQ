@@ -121,7 +121,13 @@ def _evidence_window(text: str, start_char: int, end_char: int, radius: int = 45
     return text[left:right].strip()
 
 
-def _char_boundary_ok(text: str, start_char: int, end_char: int, entry: SkillEntry) -> bool:
+def _char_boundary_ok(
+    text: str,
+    start_char: int,
+    end_char: int,
+    entry: SkillEntry,
+    matched_text: str = "",
+) -> bool:
     before = text[start_char - 1] if start_char > 0 else ""
     after = text[end_char] if end_char < len(text) else ""
 
@@ -166,7 +172,7 @@ def _passes_disambiguation(
     full_text_lower: str,
 ) -> tuple[bool, bool]:
     """Return (accepted, has_context_clue)."""
-    if not _char_boundary_ok(text, start_char, end_char, entry):
+    if not _char_boundary_ok(text, start_char, end_char, entry, matched_text=matched_text):
         return False, False
 
     evidence = _evidence_window(text, start_char, end_char, radius=55)

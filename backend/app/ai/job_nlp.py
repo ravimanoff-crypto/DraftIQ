@@ -139,75 +139,79 @@ def _extract_jd_skills(
     classified: dict[str, dict[str, Any]] = {}
 
     for section_name, lines in buckets.items():
-        for line in lines:
-            doc = nlp(line)
-            matches = matcher(doc)
-            line_candidates: list[dict[str, Any]] = []
+        for raw_line in lines:
+            # Split multi-sentence prose lines so a trailing "bonus" / "preferred" sentence does not
+            # downgrade mandatory skills in earlier sentences of the same paragraph.
+            sublines = [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[A-Z])", raw_line) if s.strip()] or [raw_line]
+            for line in sublines:
+                doc = nlp(line)
+                matches = matcher(doc)
+                line_candidates: list[dict[str, Any]] = []
 
-            for match_id, start, end in matches:
-                slug = nlp.vocab.strings[match_id]
-                entry = entry_by_slug[slug]
-                span = doc[start:end]
-                # Map JD 'required'/'preferred' sections to 'skills' context for ambiguous short tokens (C, R, Go).
-                mapped_section = "skills" if section_name in {"required", "preferred"} else section_name
-                accepted, _has_clue = _passes_disambiguation(
-                    text=line,
-                    matched_text=span.text,
-                    start_char=span.start_char,
-                    end_char=span.end_char,
-                    entry=entry,
-                    section_name=mapped_section,
-                    full_text_lower=full_lower,
-                )
-                if not accepted:
-                    continue
-                line_candidates.append(
-                    {
-                        "slug": slug,
-                        "entry": entry,
-                        "matched_term": span.text,
-                        "is_canonical": span.text.lower() == canonical_lookup[slug],
-                        "start_char": span.start_char,
-                        "end_char": span.end_char,
-                        "line": line[:180],
-                    }
-                )
+                for match_id, start, end in matches:
+                    slug = nlp.vocab.strings[match_id]
+                    entry = entry_by_slug[slug]
+                    span = doc[start:end]
+                    # Map JD 'required'/'preferred' sections to 'skills' context for ambiguous short tokens (C, R, Go).
+                    mapped_section = "skills" if section_name in {"required", "preferred"} else section_name
+                    accepted, _has_clue = _passes_disambiguation(
+                        text=line,
+                        matched_text=span.text,
+                        start_char=span.start_char,
+                        end_char=span.end_char,
+                        entry=entry,
+                        section_name=mapped_section,
+                        full_text_lower=full_lower,
+                    )
+                    if not accepted:
+                        continue
+                    line_candidates.append(
+                        {
+                            "slug": slug,
+                            "entry": entry,
+                            "matched_term": span.text,
+                            "is_canonical": span.text.lower() == canonical_lookup[slug],
+                            "start_char": span.start_char,
+                            "end_char": span.end_char,
+                            "line": line[:180],
+                        }
+                    )
 
-            for cand in _suppress_overlapping_matches(line_candidates):
-                # Decide requirement_type: preferred line/section unless explicitly required cue overrides.
-                if section_name == "preferred":
-                    req_type = "required" if _REQUIRED_LINE_CUE_RE.search(line) and not _PREFERRED_LINE_CUE_RE.search(line) else "preferred"
-                elif _PREFERRED_LINE_CUE_RE.search(line):
-                    req_type = "preferred"
-                elif section_name == "required" or _REQUIRED_LINE_CUE_RE.search(line):
-                    req_type = "required"
-                else:
-                    # Default unlabelled skills in JD overview/responsibilities to required.
-                    req_type = "required"
+                for cand in _suppress_overlapping_matches(line_candidates):
+                    # Decide requirement_type: preferred line/section unless explicitly required cue overrides.
+                    if section_name == "preferred":
+                        req_type = "required" if _REQUIRED_LINE_CUE_RE.search(line) and not _PREFERRED_LINE_CUE_RE.search(line) else "preferred"
+                    elif _PREFERRED_LINE_CUE_RE.search(line):
+                        req_type = "preferred"
+                    elif section_name == "required" or _REQUIRED_LINE_CUE_RE.search(line):
+                        req_type = "required"
+                    else:
+                        # Default unlabelled skills in JD overview/responsibilities to required.
+                        req_type = "required"
 
-                existing = classified.get(cand["slug"])
-                if existing is None:
-                    entry = cand["entry"]
-                    confidence = 0.90 if cand["is_canonical"] else 0.82
-                    if section_name in {"required", "preferred"}:
-                        confidence = min(0.96, confidence + 0.05)
-                    classified[cand["slug"]] = {
-                        "slug": entry.slug,
-                        "name": entry.name,
-                        "category": entry.category,
-                        "kind": entry.kind,
-                        "matched_term": cand["matched_term"],
-                        "requirement_type": req_type,
-                        "weight": 1.0 if req_type == "required" else 0.6,
-                        "source": "spacy_phrasematcher",
-                        "evidence": cand["line"],
-                        "confidence": round(confidence, 2),
-                    }
-                elif req_type == "required" and existing["requirement_type"] == "preferred":
-                    # Promote to mandatory if the same skill is required anywhere in the JD.
-                    existing["requirement_type"] = "required"
-                    existing["weight"] = 1.0
-                    existing["evidence"] = cand["line"]
+                    existing = classified.get(cand["slug"])
+                    if existing is None:
+                        entry = cand["entry"]
+                        confidence = 0.90 if cand["is_canonical"] else 0.82
+                        if section_name in {"required", "preferred"}:
+                            confidence = min(0.96, confidence + 0.05)
+                        classified[cand["slug"]] = {
+                            "slug": entry.slug,
+                            "name": entry.name,
+                            "category": entry.category,
+                            "kind": entry.kind,
+                            "matched_term": cand["matched_term"],
+                            "requirement_type": req_type,
+                            "weight": 1.0 if req_type == "required" else 0.6,
+                            "source": "spacy_phrasematcher",
+                            "evidence": cand["line"],
+                            "confidence": round(confidence, 2),
+                        }
+                    elif req_type == "required" and existing["requirement_type"] == "preferred":
+                        # Promote to mandatory if the same skill is required anywhere in the JD.
+                        existing["requirement_type"] = "required"
+                        existing["weight"] = 1.0
+                        existing["evidence"] = cand["line"]
 
     mandatory = sorted(
         [v for v in classified.values() if v["requirement_type"] == "required"],

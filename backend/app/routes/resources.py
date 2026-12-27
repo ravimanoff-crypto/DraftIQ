@@ -63,7 +63,9 @@ def _req_id(request: Request) -> str:
 
 def _safe_attachment_filename(raw_name: str, fallback: str = "resume.pdf") -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._ -]", "", raw_name.replace("\\", "/").split("/")[-1]).strip()
-    return cleaned[:120] or fallback
+    if not cleaned or cleaned in {".", ".."} or not cleaned.strip("."):
+        return fallback
+    return cleaned[:120]
 
 
 def _not_found(entity: str) -> AppError:
