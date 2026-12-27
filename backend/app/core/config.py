@@ -66,6 +66,12 @@ class Settings(BaseSettings):
     s3_access_key_id: str = ""
     s3_secret_access_key: str = ""
 
+    # Optional LLM explanation layer (Phase 9 — STRICTLY OFF by default)
+    llm_explanation_enabled: bool = False
+    llm_provider: Literal["disabled", "custom_http"] = "disabled"
+    llm_api_key: str = ""
+    llm_api_url: str = ""
+
     @field_validator("cookie_samesite", mode="before")
     @classmethod
     def _lowercase_samesite(cls, value: str) -> str:
