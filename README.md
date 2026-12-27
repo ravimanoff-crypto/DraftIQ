@@ -2,7 +2,7 @@
 
 DraftIQ is a full-stack web application that lets a user upload a PDF resume, extract structured information and skills, compare it against job descriptions, inspect an explainable match score, review skill gaps, and follow recommended learning paths.
 
-> **Current status:** **Phase 2 (Monochrome Frontend UI)** is verified (`657a0de`). **Phases 4–7** backend code (models, Alembic `0001`+`0002`, auth, PDF/OCR pipeline, resume spaCy NLP + eval set, JD parser reusing the same taxonomy + review/edit/save API) and **Phases 6–7 interactive UI editors** (`30/30` Vitest passing) are committed; **backend runtime verification awaits Python 3.12, PostgreSQL, and Tesseract OCR**. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Current status:** **Phase 2 (Monochrome Frontend UI)** (`657a0de`) and **Phases 6–7 UI editors** (`30/30` Vitest passing) are verified. **Phases 4–8** backend code (models, Alembic `0001`+`0002`, auth, PDF/OCR pipeline, spaCy NLP + taxonomy + eval set, JD parser, and pure explainable hybrid matching engine) is committed; **backend runtime verification awaits Python 3.12, PostgreSQL, and Tesseract OCR**. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ---
 
@@ -79,6 +79,7 @@ DraftIQ/
 - [Architectural Trade-Offs](docs/architecture-tradeoffs.md) — file storage, background processing, and token storage decisions
 - [Feature Traceability Matrix](docs/feature-matrix.md) — maps every feature to endpoints, tables, backend/frontend modules, and tests
 - [Architecture Overview](docs/architecture.md) — what each folder does and why layers stay separate
+- [Hybrid Matching Engine](docs/matching-engine.md) — pure 5-component scoring weights, related-skill partial credit, rescaling & singleton embedder
 - [NLP Extraction & Confidence Scoring](docs/nlp-extraction-and-confidence.md) — spaCy PhraseMatcher disambiguation, confidence rubric, evaluation & correction API
 - [Cross-Domain Secure Token Strategy](docs/cross-domain-token-strategy.md) — Vercel ↔ Render/Railway auth, proxy recommendation, CSRF & reuse detection
 - [Compatibility & Windows Setup Guide](docs/compatibility-and-setup.md) — verified tool audit, Python/ML risks, exact setup commands

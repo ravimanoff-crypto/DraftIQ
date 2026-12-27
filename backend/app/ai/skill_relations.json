@@ -1,0 +1,33 @@
+{
+  "version": "1.0.0",
+  "description": "Curated related-skill graph for transparent partial credit. Related matches are ALWAYS reported separately from exact skill matches.",
+  "relations": [
+    { "a": "postgresql", "b": "mysql", "credit": 0.60, "reason": "Both are relational SQL databases with overlapping schema and query concepts." },
+    { "a": "postgresql", "b": "sql", "credit": 0.70, "reason": "PostgreSQL is a SQL relational database." },
+    { "a": "mysql", "b": "sql", "credit": 0.70, "reason": "MySQL is a SQL relational database." },
+    { "a": "postgresql", "b": "sqlalchemy", "credit": 0.40, "reason": "SQLAlchemy is commonly used as the ORM over PostgreSQL." },
+    { "a": "fastapi", "b": "flask", "credit": 0.60, "reason": "Both are lightweight Python web API frameworks." },
+    { "a": "fastapi", "b": "django", "credit": 0.55, "reason": "Both are Python backend web frameworks." },
+    { "a": "django", "b": "flask", "credit": 0.55, "reason": "Both are Python backend web frameworks." },
+    { "a": "fastapi", "b": "rest-api", "credit": 0.50, "reason": "FastAPI primarily builds REST APIs." },
+    { "a": "react", "b": "nextjs", "credit": 0.70, "reason": "Next.js is built directly on React." },
+    { "a": "javascript", "b": "typescript", "credit": 0.70, "reason": "TypeScript is a typed superset of JavaScript." },
+    { "a": "nodejs", "b": "javascript", "credit": 0.55, "reason": "Node.js executes JavaScript on the server." },
+    { "a": "html", "b": "css", "credit": 0.40, "reason": "Closely paired frontend markup and styling fundamentals." },
+    { "a": "vitest", "b": "jest", "credit": 0.75, "reason": "Vitest and Jest share nearly identical JS/React test APIs." },
+    { "a": "pytest", "b": "vitest", "credit": 0.35, "reason": "Transferable unit-testing discipline across Python and JS." },
+    { "a": "docker", "b": "kubernetes", "credit": 0.50, "reason": "Containerization fundamentals transfer to Kubernetes orchestration." },
+    { "a": "aws", "b": "gcp", "credit": 0.55, "reason": "Core cloud concepts transfer across AWS and Google Cloud." },
+    { "a": "aws", "b": "azure", "credit": 0.55, "reason": "Core cloud concepts transfer across AWS and Azure." },
+    { "a": "gcp", "b": "azure", "credit": 0.55, "reason": "Core cloud concepts transfer across GCP and Azure." },
+    { "a": "scikit-learn", "b": "machine-learning", "credit": 0.60, "reason": "scikit-learn implements core supervised/unsupervised ML workflows." },
+    { "a": "pytorch", "b": "deep-learning", "credit": 0.65, "reason": "PyTorch is a primary deep learning framework." },
+    { "a": "pytorch", "b": "machine-learning", "credit": 0.50, "reason": "PyTorch covers neural machine learning modeling." },
+    { "a": "spacy", "b": "nlp", "credit": 0.65, "reason": "spaCy is a core NLP library." },
+    { "a": "sentence-transformers", "b": "nlp", "credit": 0.60, "reason": "Sentence Transformers builds dense NLP text embeddings." },
+    { "a": "sentence-transformers", "b": "pytorch", "credit": 0.45, "reason": "Sentence Transformers runs on top of PyTorch." },
+    { "a": "csharp", "b": "dotnet", "credit": 0.60, "reason": "C# is the primary language of the .NET ecosystem." },
+    { "a": "cpp", "b": "c", "credit": 0.50, "reason": "C and C++ share low-level memory and systems concepts (still distinct languages)." },
+    { "a": "java", "b": "spring-boot", "credit": 0.60, "reason": "Spring Boot is a primary Java backend framework." }
+  ]
+}

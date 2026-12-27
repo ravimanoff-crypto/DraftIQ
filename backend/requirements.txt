@@ -28,3 +28,11 @@ Pillow==13.0.0
 # Phase 6: Standalone NLP skill & entity extraction
 # Install matching model after pip install: python -m spacy download en_core_web_sm
 spacy==3.8.0
+
+# Phase 8: Pure hybrid explainable matching engine
+# Note: On CPU-only dev/deploy hosts, install CPU PyTorch first to avoid large CUDA downloads:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Check wheel compatibility between numpy and spacy==3.8.0 during install.
+numpy==2.6.0
+scikit-learn==1.9.1
+sentence-transformers==6.3.0
