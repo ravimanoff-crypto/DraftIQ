@@ -1,12 +1,16 @@
 # Development Progress
 
-## Current Phase: Phase 13 — Security, Privacy, Retention & Performance Review (**Complete; Backend Runtime Benchmarks & `pip-audit` Blocked on Missing Python/PG/OCR**)
+## Current Phase: Phase 15 — Portfolio README, Screenshots & Interview Notes (**Complete; Phase 14 Deploy Plan Awaiting Approval**)
 
 Last updated: `2026-12-27`
 
 > **Honesty notice (Rule 6 & Rule 11):** `30/30` Vitest tests, Vite production build (`367ms`, `0` warnings), full `npm.cmd audit` (`found 0 vulnerabilities`), and static secrets/hygiene scans **passed**. Backend `pytest` (`56` functions / `73` collected cases), live endpoint latency measurements (`p50`/`p95`), `pip-audit`, Alembic migrations, and the live backend-connected E2E journey remain **NOT RUN** until `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` are installed. See [docs/PHASE_13_REPORT.md](docs/PHASE_13_REPORT.md).
 
 ---
+
+### Done (Phase 15)
+- Rewrote [README.md](README.md) with overview, problem statement, objectives, features, exact pinned versions, Mermaid architecture + implemented **10-table** PostgreSQL ER diagram, all **38** `/api/v1` endpoints, NLP method & confidence rubric, LaTeX hybrid matching formula, setup commands, env table, curated screenshots (`docs/screenshots/*.png`, honestly separating Phase 2 sample previews from Phase 10/12 live wired app), real test results, deployment status (`Not deployed yet`), limitations, and future work.
+- Added [docs/INTERVIEW_NOTES.md](docs/INTERVIEW_NOTES.md) with 21 concrete technical Q&As covering architecture, NLP, matching fairness, auth/single-flight refresh, PDF security, retention, real bugs caught, and honest gaps.
 
 ### Done (Phase 13)
 - **Upload safety & non-blocking I/O:** Capped OCR pixmap rendering at `16 MP` (`_safe_render_dpi` in `ocr_engine.py`), rejected `NaN`/extreme page geometry (`> 10_000 pt` in `pdf_validator.py`), offloaded upload processing to `run_in_threadpool`, added per-user upload rate limit + early `Content-Length` `413` guard (`resources.py`).
