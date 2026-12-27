@@ -1,4 +1,4 @@
-# DraftIQ Backend — Production Dockerfile (Hugging Face Spaces CPU Basic: 16 GB RAM, UID 1000, port 7860)
+# DraftIQ Backend — Production Dockerfile (Google Cloud Run: 2 GiB RAM, non-root UID 1000, port 8080)
 FROM python:3.12-slim
 
 ARG PRELOAD_EMBEDDING_MODEL=true
@@ -6,7 +6,7 @@ ARG PRELOAD_EMBEDDING_MODEL=true
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PORT=7860 \
+    PORT=8080 \
     HOME=/home/user \
     HF_HOME=/home/user/.cache/huggingface \
     SENTENCE_TRANSFORMERS_HOME=/home/user/.cache/huggingface \
@@ -21,7 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Hugging Face Spaces requires non-root UID 1000
+# Non-root container user (UID 1000) for least-privilege runtime security
 RUN useradd -m -u 1000 user \
     && mkdir -p /app /home/user/.cache/huggingface \
     && chown -R user:user /app /home/user
@@ -49,7 +49,7 @@ RUN if [ "$PRELOAD_EMBEDDING_MODEL" = "true" ]; then \
         python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"; \
     fi
 
-EXPOSE 7860
+EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD curl -fsS "http://127.0.0.1:${PORT}/api/v1/health" || exit 1

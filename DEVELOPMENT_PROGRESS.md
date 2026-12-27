@@ -1,6 +1,6 @@
 # Development Progress
 
-## Current Phase: Phase 14 — Deployment Configuration (Option A `$0/mo` Ready; **Live Deploy & URL Verification Pending Account Setup**)
+## Current Phase: Phase 14 — Deployment Configuration (Path 1: Google Cloud Run Ready; **Live Deploy & URL Verification Pending Account Setup**)
 
 Last updated: `2026-12-27`
 
@@ -8,12 +8,10 @@ Last updated: `2026-12-27`
 
 ---
 
-### Done (Phase 14 — Configs Ready, Not Deployed Yet)
-- Approved **Option A (`$0/mo`)**: Vercel Hobby + Hugging Face Spaces CPU Basic (`16 GB` RAM Docker) + Neon Free PostgreSQL + Cloudflare R2 Free (`STORAGE_BACKEND=s3`) + optional Sentry Developer Free.
-- Added pinned `boto3==1.45.8` and `sentry-sdk[fastapi]==3.1.0` to `backend/requirements.txt`.
-- Added PII-scrubbing optional Sentry module [backend/app/core/monitoring.py](backend/app/core/monitoring.py) wired in `main.py` (strictly OFF when `SENTRY_DSN` is empty) and startup guard requiring R2 credentials when `APP_ENV=production` + `STORAGE_BACKEND=s3` (`config.py`).
-- Created [backend/Dockerfile](backend/Dockerfile) (`python:3.12-slim`, `tesseract-ocr`, CPU PyTorch, `en_core_web_sm`, pre-cached `all-MiniLM-L6-v2`, non-root `UID 1000`, `HEALTHCHECK`, port `7860`), [backend/.dockerignore](backend/.dockerignore), LF-encoded [backend/start.sh](backend/start.sh) (`alembic upgrade head` → `uvicorn --workers 1 --proxy-headers`), [deploy/hf-space-README.md](deploy/hf-space-README.md), [frontend/vercel.json](frontend/vercel.json) (`/api/v1/*` proxy rewrite + SPA fallback + HSTS/security headers), and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-- Added 2 Phase 14 unit tests in `backend/tests/test_security_db_and_perf.py` (now `58` `def test_*` functions / `75` collected cases).
+### Done (Phase 14 — Path 1 Cloud Run Configs Ready, Not Deployed Yet)
+- Switched from Hugging Face Docker Spaces (new Docker Spaces now require `$9/mo` HF Pro) to **Path 1**: Vercel Hobby + **Google Cloud Run** (`us-central1`, Docker, `2 GiB` RAM, port `8080`, scales to zero inside free tier; billing card required) + Neon Free PostgreSQL + Cloudflare R2 Free (`STORAGE_BACKEND=s3`) + optional Sentry Developer Free.
+- Updated [backend/Dockerfile](backend/Dockerfile) and [backend/start.sh](backend/start.sh) to port `8080` (non-root `UID 1000`, `tesseract-ocr`, CPU PyTorch, `en_core_web_sm`, pre-cached `all-MiniLM-L6-v2`, `alembic upgrade head` → `uvicorn --workers 1 --proxy-headers`), removed stale `deploy/hf-space-README.md`, updated [frontend/vercel.json](frontend/vercel.json) proxy placeholder to `*.run.app`, updated `.env.example`, and rewrote [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) with `$1` billing alert, Secret Manager, `gcloud run deploy`, startup probe, rollback, and live verification steps.
+- Kept pinned `boto3==1.45.8`, `sentry-sdk[fastapi]==3.1.0`, PII-scrubbing [backend/app/core/monitoring.py](backend/app/core/monitoring.py), S3 prod safety guard (`config.py`), and the 2 Phase 14 unit tests (`58` `def test_*` / `75` collected backend cases).
 
 ### Done (Phase 15)
 - Rewrote [README.md](README.md) with overview, problem statement, objectives, features, exact pinned versions, Mermaid architecture + implemented **10-table** PostgreSQL ER diagram, all **38** `/api/v1` endpoints, NLP method & confidence rubric, LaTeX hybrid matching formula, setup commands, env table, curated screenshots (`docs/screenshots/*.png`, honestly separating Phase 2 sample previews from Phase 10/12 live wired app), real test results, deployment status (`Not deployed yet`), limitations, and future work.
