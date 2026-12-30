@@ -8,7 +8,7 @@ export function ScoreRing({
   score = 0,
   size = 132,
   strokeWidth = 11,
-  label = 'Match Score',
+  label = 'Resume quality score',
   sublabel,
   patterned = false,
   className = '',

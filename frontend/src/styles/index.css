@@ -126,84 +126,17 @@
     padding-left: 2.35rem;
   }
 
-  /* Floating macOS-inspired window backdrop & shell for Dashboard */
-  .dash-backdrop {
-    min-height: 100vh;
-    background: linear-gradient(180deg, var(--color-backdrop-top) 0%, var(--color-backdrop-bottom) 100%);
-  }
-
-  .dash-shell {
-    background-color: var(--color-shell);
-    border: 1px solid var(--color-border);
-    border-radius: 28px;
-    box-shadow: var(--shadow-lg);
-  }
-
-  .dash-card-active {
-    background-color: var(--color-card-dark);
-    color: var(--color-card-dark-text);
-    border: 1px solid var(--color-card-dark-border);
-    box-shadow: var(--shadow-lg);
-  }
-
-  /* Monochrome dual-range slider */
-  .range-slider-wrap {
-    position: relative;
-    height: 24px;
-    display: flex;
-    align-items: center;
-  }
-
-  .range-slider-track {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 3px;
-    border-radius: 9999px;
-    background-color: var(--color-border-muted);
-    opacity: 0.55;
-  }
-
-  .range-slider-fill {
-    position: absolute;
-    height: 3px;
-    border-radius: 9999px;
-    background-color: var(--color-inverse-bg);
-  }
-
-  .range-input {
-    position: absolute;
-    width: 100%;
-    pointer-events: none;
-    -webkit-appearance: none;
-    appearance: none;
-    background: transparent;
-    height: 24px;
-    margin: 0;
-  }
-
-  .range-input::-webkit-slider-thumb {
-    pointer-events: auto;
-    -webkit-appearance: none;
-    appearance: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 9999px;
-    background: var(--color-inverse-bg);
-    border: 2px solid var(--color-surface-elevated);
-    box-shadow: var(--shadow-knob);
-    cursor: pointer;
-  }
-
-  .range-input::-moz-range-thumb {
-    pointer-events: auto;
-    width: 14px;
-    height: 14px;
-    border-radius: 9999px;
-    background: var(--color-inverse-bg);
-    border: 2px solid var(--color-surface-elevated);
-    box-shadow: var(--shadow-knob);
-    cursor: pointer;
+  /* Subtle monochrome code/placeholder pill (e.g. [X%] inside example rewrites) */
+  .ui-placeholder {
+    display: inline-block;
+    border-radius: 6px;
+    border: 1px dashed var(--color-border-strong);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    padding: 0 0.35rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85em;
+    font-weight: 600;
   }
 }
 

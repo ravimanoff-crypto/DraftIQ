@@ -11,3 +11,7 @@ export { EmptyState } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { ScoreRing } from './ScoreRing';
 export { StatusBadge } from './StatusBadge';
+export { Dropzone } from './Dropzone';
+export { ScoreBreakdownCard } from './ScoreBreakdownCard';
+export { TipCard } from './TipCard';
+export { ConsentModal } from './ConsentModal';

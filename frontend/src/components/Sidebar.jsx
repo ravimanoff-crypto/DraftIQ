@@ -1,29 +1,15 @@
 import { NavLink } from 'react-router-dom';
 import {
-  BarChart3,
-  BookOpen,
-  Briefcase,
   FileSearch,
-  History,
-  LayoutDashboard,
   Settings,
-  Target,
   Upload,
-  User,
   X,
 } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 
 export const APP_NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/resumes/upload', label: 'Resume Upload', icon: Upload },
-  { to: '/resumes/analysis', label: 'Resume Analysis', icon: FileSearch },
-  { to: '/jobs', label: 'Job Description', icon: Briefcase },
-  { to: '/matches', label: 'Match Results', icon: BarChart3 },
-  { to: '/skill-gaps', label: 'Skill Gap', icon: Target },
-  { to: '/learning', label: 'Learning Paths', icon: BookOpen },
-  { to: '/history', label: 'History', icon: History },
-  { to: '/profile', label: 'Profile', icon: User },
+  { to: '/', label: 'Upload', icon: Upload },
+  { to: '/results', label: 'Results', icon: FileSearch },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -82,10 +68,10 @@ function SidebarContent({ items, onNavigate, showClose = false, onClose }) {
 
       <div className="border-t border-[var(--color-border)] px-4 py-4">
         <StatusBadge variant="info" className="w-full justify-center">
-          DraftIQ Workspace
+          Client-Side Only
         </StatusBadge>
         <p className="mt-2 text-center text-xs text-[var(--color-text-muted)]">
-          Live API • /api/v1
+          Runs in your browser • No backend
         </p>
       </div>
     </div>

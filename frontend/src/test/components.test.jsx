@@ -5,15 +5,18 @@ import { MemoryRouter } from 'react-router-dom';
 import {
   Button,
   Card,
+  Dropzone,
   EmptyState,
   ErrorState,
   Input,
   MacToggle,
   Modal,
+  ScoreBreakdownCard,
   ScoreRing,
   Sidebar,
   Skeleton,
   Table,
+  TipCard,
   Toast,
   ToastProvider,
   useToast,
@@ -96,12 +99,14 @@ describe('Reusable monochrome components', () => {
     const user = userEvent.setup();
     const onCloseMobile = vi.fn();
     render(
-      <MemoryRouter initialEntries={['/dashboard']}>
+      <MemoryRouter initialEntries={['/']}>
         <Sidebar mobileOpen onCloseMobile={onCloseMobile} />
       </MemoryRouter>
     );
 
-    expect(screen.getAllByRole('link', { name: 'Dashboard' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: 'Upload' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: 'Results' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: 'Settings' }).length).toBeGreaterThanOrEqual(2);
     const mobileDialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
     await user.click(within(mobileDialog).getByRole('button', { name: 'Close navigation' }));
     expect(onCloseMobile).toHaveBeenCalledTimes(1);
@@ -181,5 +186,72 @@ describe('Reusable monochrome components', () => {
 
     // Clamped to 100
     expect(screen.getByRole('img', { name: 'Match Score: 100 out of 100' })).toBeInTheDocument();
+  });
+
+  it('ScoreRing defaults to Resume quality score label', () => {
+    render(<ScoreRing score={78} />);
+    expect(
+      screen.getByRole('img', { name: 'Resume quality score: 78 out of 100' })
+    ).toBeInTheDocument();
+  });
+
+  it('Dropzone forwards selected files via input', async () => {
+    const user = userEvent.setup();
+    const onFileSelect = vi.fn();
+    render(<Dropzone onFileSelect={onFileSelect} />);
+
+    const file = new File(['%PDF-1.4'], 'resume.pdf', { type: 'application/pdf' });
+    const input = screen.getByLabelText('Choose PDF resume file');
+    await user.upload(input, file);
+    expect(onFileSelect).toHaveBeenCalledWith(file);
+  });
+
+  it('ScoreBreakdownCard toggles evidence visibility and exposes progressbar semantics', async () => {
+    const user = userEvent.setup();
+    render(
+      <ScoreBreakdownCard
+        isSample
+        breakdown={[
+          {
+            id: 'contact',
+            label: 'Contact details',
+            earned: 9,
+            max: 10,
+            status: 'strong',
+            reason: 'Email and phone present.',
+            evidence: ['jordan@example.com'],
+          },
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Sample')).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: 'Contact details: 9 out of 10 points' })
+    ).toHaveAttribute('aria-valuenow', '9');
+    expect(screen.queryByText('jordan@example.com')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Show evidence/i }));
+    expect(screen.getByText('jordan@example.com')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Hide evidence/i }));
+    expect(screen.queryByText('jordan@example.com')).not.toBeInTheDocument();
+  });
+
+  it('TipCard displays priority badge and highlights bracketed placeholders safely', () => {
+    render(
+      <TipCard
+        tip={{
+          priority: 'high',
+          section: 'Experience',
+          problem: 'Missing numbers.',
+          suggestion: 'Add metrics.',
+          example_rewrite: 'Cut latency by [X%] across [N] requests.',
+        }}
+      />
+    );
+
+    expect(screen.getByText('High priority')).toBeInTheDocument();
+    expect(screen.getByText('[X%]')).toHaveClass('ui-placeholder');
+    expect(screen.getByText('[N]')).toHaveClass('ui-placeholder');
   });
 });

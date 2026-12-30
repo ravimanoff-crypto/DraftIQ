@@ -1,10 +1,18 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const ThemeContext = createContext(null);
 
 const THEME_KEY = 'draftiq_theme';
 const MOTION_KEY = 'draftiq_reduced_motion';
 const CONTRAST_KEY = 'draftiq_high_contrast';
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function readInitialTheme() {
   try {
@@ -28,17 +36,12 @@ function readBoolean(key) {
 }
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(readInitialTheme);
-  const [reducedMotion, setReducedMotion] = useState(() => readBoolean(MOTION_KEY));
-  const [highContrast, setHighContrast] = useState(() => readBoolean(CONTRAST_KEY));
+  const [theme, setThemeState] = useState(readInitialTheme);
+  const [reducedMotion, setReducedMotionState] = useState(() => readBoolean(MOTION_KEY));
+  const [highContrast, setHighContrastState] = useState(() => readBoolean(CONTRAST_KEY));
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    try {
-      window.localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // ignore storage errors
-    }
   }, [theme]);
 
   useEffect(() => {
@@ -46,11 +49,6 @@ export function ThemeProvider({ children }) {
       document.documentElement.setAttribute('data-reduced-motion', 'true');
     } else {
       document.documentElement.removeAttribute('data-reduced-motion');
-    }
-    try {
-      window.localStorage.setItem(MOTION_KEY, String(reducedMotion));
-    } catch {
-      // ignore storage errors
     }
   }, [reducedMotion]);
 
@@ -60,25 +58,62 @@ export function ThemeProvider({ children }) {
     } else {
       document.documentElement.removeAttribute('data-high-contrast');
     }
+  }, [highContrast]);
+
+  const setTheme = useCallback((next) => {
+    setThemeState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next;
+      writeStorage(THEME_KEY, value);
+      return value;
+    });
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, [setTheme]);
+
+  const setReducedMotion = useCallback((next) => {
+    setReducedMotionState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next;
+      writeStorage(MOTION_KEY, String(value));
+      return value;
+    });
+  }, []);
+
+  const setHighContrast = useCallback((next) => {
+    setHighContrastState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next;
+      writeStorage(CONTRAST_KEY, String(value));
+      return value;
+    });
+  }, []);
+
+  const resetPreferences = useCallback(() => {
+    setThemeState('light');
+    setReducedMotionState(false);
+    setHighContrastState(false);
     try {
-      window.localStorage.setItem(CONTRAST_KEY, String(highContrast));
+      window.localStorage.removeItem(THEME_KEY);
+      window.localStorage.removeItem(MOTION_KEY);
+      window.localStorage.removeItem(CONTRAST_KEY);
     } catch {
       // ignore storage errors
     }
-  }, [highContrast]);
+  }, []);
 
   const value = useMemo(
     () => ({
       theme,
       isDark: theme === 'dark',
       setTheme,
-      toggleTheme: () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark')),
+      toggleTheme,
       reducedMotion,
       setReducedMotion,
       highContrast,
       setHighContrast,
+      resetPreferences,
     }),
-    [theme, reducedMotion, highContrast]
+    [theme, reducedMotion, highContrast, setTheme, toggleTheme, setReducedMotion, setHighContrast, resetPreferences]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

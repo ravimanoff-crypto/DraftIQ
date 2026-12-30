@@ -1,45 +1,48 @@
 # Development Progress
 
-## Current Phase: Phase 14 — Deployment Configuration (Path 1: Google Cloud Run Ready; **Live Deploy & URL Verification Pending Account Setup**)
+Last updated: `2026-12-29`
+Current status: **Phase E automated verification complete — interactive browser QA, live Gemini test, and Vercel deployment pending.**
 
-Last updated: `2026-12-27`
-
-> **Honesty notice (Rule 6 & Rule 11):** `30/30` Vitest tests, Vite production build (`367ms`, `0` warnings), full `npm.cmd audit` (`found 0 vulnerabilities`), and static secrets/hygiene scans **passed**. Backend `pytest` (`56` functions / `73` collected cases), live endpoint latency measurements (`p50`/`p95`), `pip-audit`, Alembic migrations, and the live backend-connected E2E journey remain **NOT RUN** until `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` are installed. See [docs/PHASE_13_REPORT.md](docs/PHASE_13_REPORT.md).
+> Earlier full-stack phases (FastAPI, PostgreSQL, JWT, job matching) are preserved intact on branch `backup-with-backend` (commit `c94ab97`).
 
 ---
 
-### Done (Phase 14 — Path 1 Cloud Run Configs Ready, Not Deployed Yet)
-- Switched from Hugging Face Docker Spaces (new Docker Spaces now require `$9/mo` HF Pro) to **Path 1**: Vercel Hobby + **Google Cloud Run** (`us-central1`, Docker, `2 GiB` RAM, port `8080`, scales to zero inside free tier; billing card required) + Neon Free PostgreSQL + Cloudflare R2 Free (`STORAGE_BACKEND=s3`) + optional Sentry Developer Free.
-- Updated [backend/Dockerfile](backend/Dockerfile) and [backend/start.sh](backend/start.sh) to port `8080` (non-root `UID 1000`, `tesseract-ocr`, CPU PyTorch, `en_core_web_sm`, pre-cached `all-MiniLM-L6-v2`, `alembic upgrade head` → `uvicorn --workers 1 --proxy-headers`), removed stale `deploy/hf-space-README.md`, updated [frontend/vercel.json](frontend/vercel.json) proxy placeholder to `*.run.app`, updated `.env.example`, and rewrote [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) with `$1` billing alert, Secret Manager, `gcloud run deploy`, startup probe, rollback, and live verification steps.
-- Kept pinned `boto3==1.45.8`, `sentry-sdk[fastapi]==3.1.0`, PII-scrubbing [backend/app/core/monitoring.py](backend/app/core/monitoring.py), S3 prod safety guard (`config.py`), and the 2 Phase 14 unit tests (`58` `def test_*` / `75` collected backend cases).
+## Phase E — Test & Deploy (Automated Checks Complete; Deploy & Browser QA Pending)
 
-### Done (Phase 15)
-- Rewrote [README.md](README.md) with overview, problem statement, objectives, features, exact pinned versions, Mermaid architecture + implemented **10-table** PostgreSQL ER diagram, all **38** `/api/v1` endpoints, NLP method & confidence rubric, LaTeX hybrid matching formula, setup commands, env table, curated screenshots (`docs/screenshots/*.png`, honestly separating Phase 2 sample previews from Phase 10/12 live wired app), real test results, deployment status (`Not deployed yet`), limitations, and future work.
-- Added [docs/INTERVIEW_NOTES.md](docs/INTERVIEW_NOTES.md) with 21 concrete technical Q&As covering architecture, NLP, matching fairness, auth/single-flight refresh, PDF security, retention, real bugs caught, and honest gaps.
+### What Changed / Fixed
+- **Real `pdfjs-dist@6.5.438` verification caught a cleanup API mismatch:**
+  - Running `pdfjs-dist@6.5.438` directly against a real synthetic 1-page PDF succeeded (`numPages=1`, `items=12`, first text `"Jordan Rivera"`) and verified corrupt input throws `InvalidPDFException` and empty PDFs return `0` items.
+  - However, `doc.destroy` is **`undefined`** in `pdfjs-dist@6.5.438` — cleanup lives on `pdfDocument.cleanup()` and `loadingTask.destroy()`.
+  - Updated `frontend/src/utils/pdfExtractor.js` (and `frontend/src/test/pdfExtractor.test.js`) to call `pdfDocument.cleanup()` and `loadingTask.destroy()` inside `finally` (keeping a fallback for `pdfDocument.destroy` if present).
 
-### Done (Phase 13)
-- **Upload safety & non-blocking I/O:** Capped OCR pixmap rendering at `16 MP` (`_safe_render_dpi` in `ocr_engine.py`), rejected `NaN`/extreme page geometry (`> 10_000 pt` in `pdf_validator.py`), offloaded upload processing to `run_in_threadpool`, added per-user upload rate limit + early `Content-Length` `413` guard (`resources.py`).
-- **Account & data deletion:** Added password-confirmed `DELETE /api/v1/auth/me` (cascades DB rows, nullifies `user_activity.user_id`, deletes private PDF files, clears cookie, rate-limited `5/min`) and wired `ProfilePage` confirmation modal (`services.js`, `AuthContext.jsx`, `ProfilePage.jsx`).
-- **Data retention:** Added `retention_service.py` (CLI + admin-only `POST /api/v1/auth/admin/retention/cleanup`) and retention env flags (`7d` refresh sessions, `90d` activity, `7d` failed uploads).
-- **JWT, auth & log hardening:** Locked `jwt_algorithm: Literal["HS256"]`, cleared refresh cookie on `401` in `/auth/refresh`, rate-limited `/auth/logout`, blocked `CHANGE_ME` in production `DATABASE_URL`, and added raw JWT + API/S3 key patterns to `RedactionFilter` (`logging.py`).
-- **Query & pool optimizations:** Cached `get_session_factory()`, tuned PostgreSQL pool (`pool_size=10`, `max_overflow=10`, `pool_timeout=30`, `pool_recycle=1800`), deferred `extracted_text`/`sections_json` on `GET /resumes`, and added bounded pagination (`limit=50`, max `200`, `offset>=0`) to all 4 list endpoints.
-- **Tests & report:** Added `5` Phase 13 backend test functions (`test_security_db_and_perf.py`) and `ProfilePage` deletion modal test (`pages.test.jsx`), wrote [docs/PHASE_13_REPORT.md](docs/PHASE_13_REPORT.md), updated `.env.example`.
+### Verification Results (Fresh After Final Fix)
+- **`npm.cmd --prefix frontend test`** (Vitest `5.1.2`): **6/6 files, 42/42 tests passed** (`4.96s`, `0` warnings).
+- **`npm.cmd --prefix frontend run build`** (Vite `8.4.6`): **Succeeded in `612ms`**, `0` warnings.
+  - Main bundle: `index-8veUW6lu.js` `298.74 kB` (`94.07 kB` gzip)
+  - CSS: `index-CrUCWLiQ.css` `34.43 kB` (`7.20 kB` gzip)
+  - Lazy chunks: Gemini SDK `web-CI3neObF.js` `439.04 kB` (`81.56 kB` gzip) | PDF `pdf-DMamtlx1.js` `443.91 kB` (`133.28 kB` gzip) | local worker `pdf.worker.min-CIqJB0yW.mjs` `1,271.91 kB`
+- **`npm.cmd --prefix frontend audit`**: **`found 0 vulnerabilities`**.
+- **Deep secret scan (`frontend/dist/**`):** `0` secrets, `0` `AIza` keys, `0` `VITE_*` vars, `0` `?key=`, `0` `api_key=`, `0` `postgres://`, `0` `run.app`, `0` `/api/v1` (only matches were Vite's own `vite__mapDeps` helper symbol).
+- **Local preview HTTP probes (`vite preview`):**
+  - `GET /` → `200`, `text/html`, `1599` bytes
+  - `GET /results` → `200`, `text/html`, `1599` bytes
+  - `GET /settings` → `200`, `text/html`, `1599` bytes
+  - `GET /assets/pdf.worker.min-CIqJB0yW.mjs` → `200`, `text/javascript`, `1271915` bytes
+- **Static accessibility & `360px` layout check (`frontend/src`):**
+  - `0` `outline-none`, `0` `role="button"` nested hacks, `0` `console.log`, `0` `dangerouslySetInnerHTML` usages, `0` unguarded wide `min-w-[...]` layouts (only `Table.jsx` inside `overflow-x-auto`).
+  - `0` colored Tailwind classes (pure monochrome).
+- **Config check:** `frontend/vercel.json` contains clean SPA fallback rewrite (`/(.*)` → `/index.html`) and security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`, `HSTS`).
 
-### Done Previously
-- **Phases 0–12:** Scaffold (`00e6e40`), design/diagrams (`762a3ce`), monochrome UI (`657a0de`), models/Alembic/auth (`fb1ece1`), PDF/OCR (`9ca0705`), spaCy NLP + taxonomy + eval (`40a64da`), JD parser + review/edit/save (`136e945`), pure hybrid matching engine (`a2b886c`), ranked roadmap + 48 live-verified HTTPS docs URLs (`3f19a9f`), full-stack wiring removing sample data (`ddff932`), QA audit + fixes + lazy splitting (`a2bb609`).
+### Still Open (Honest Gaps)
+1. **Interactive browser walkthrough (desktop + `360px` mobile + light/dark + real PDFs + live Gemini key):** Not run by the agent in this session because the `browser` subagent is unavailable in this context. Run `npm.cmd --prefix frontend run dev` locally (or use `/browser` in a fresh session) to complete the visual & live-key checklist.
+2. **Vercel deployment & live URL test:** `vercel` CLI is not installed on this machine and no Vercel plugin is connected, so deployment has **not** happened yet.
+3. **Commit Phases A–E on `main`:** Changes from Phases A–E are still uncommitted on `main` (pre-pivot code remains preserved on `backup-with-backend` at `c94ab97`). Note: `git ls-files` still lists `.env.example` and `backend/storage/.gitkeep` in the HEAD index until Phases A–E are committed.
+4. **Leftover locked `backend/.venv/` folder:** Still on disk until the old `uvicorn` process stops and `Remove-Item -LiteralPath backend -Recurse -Force` runs.
 
-### Tests & Verification Results
-- **Frontend `npm.cmd test` (Vitest `5.1.2`):** **3/3 files, 30/30 tests passed** (`9.13s`).
-- **Frontend `npm.cmd run build` (Vite `8.4.6`):** **Succeeded in `367ms`**, `0` warnings (`index-B64-CSb1.js` `363.45 kB` / `117.17 kB` gzip; `ProfilePage` `4.31 kB`).
-- **Frontend `npm.cmd audit` (prod + dev):** **`found 0 vulnerabilities`**.
-- **Git secrets check:** `0` tracked `.env`, `.pem`, `.key`, `.pdf`, or `storage/` uploads.
-- **Backend `pytest` (`73` cases), `pip-audit`, live `p50`/`p95` timings & Alembic:** **NOT RUN** — blocked on missing `Python 3.12`, `PostgreSQL`, and `Tesseract OCR`.
+---
 
-### Known Issues / Open Items
-1. **BLOCKER:** Install `Python 3.12`, `PostgreSQL`, and `Tesseract OCR` (requires user approval per Rule 11), then run `pip-audit -r backend/requirements.txt`, `alembic upgrade head`, `pytest -v`, `python -m app.ai.evaluation`, and live endpoint latency + E2E browser checks.
-2. **Harmless jsdom warning:** Recharts `ResponsiveContainer` logs `width(0)/height(0)` in jsdom tests only.
-3. **Scaling note:** Swap `InMemoryRateLimiter` to Redis for multi-worker deployments.
-
-### Remaining Tasks
-- [ ] Install Python 3.12, PostgreSQL, and Tesseract OCR; run `pip-audit`, `pytest`, live latency benchmarks, and record the full E2E browser journey.
-- [ ] Deployment configuration (Vercel, Render/Railway, managed PostgreSQL) when requested.
+## Completed Earlier Phases
+- **Phase A — Remove Backend Safely:** Created `backup-with-backend` (`c94ab97`), deleted backend/docs/env/auth/API/unused packages (`axios`, `recharts`), rewrote docs (`14/14` tests, `822ms` build).
+- **Phase B — UI:** Cleaned design tokens, built `Dropzone`, `ScoreBreakdownCard`, `TipCard`, and 3 monochrome screens with clearly labeled `"Sample"` data (`20/20` tests, `597ms` build).
+- **Phase C — PDF & Scoring:** Verified & installed `pdfjs-dist@6.5.438`, built `pdfErrors`, `pdfExtractor`, `resumeScorer`, `AnalysisContext` (`33/33` tests, `608ms` build).
+- **Phase D — AI:** Verified & installed `@google/genai@3.12.0`, single-file `gemini-3.8-flash` config (`frontend/src/config/gemini.js`), confirmed `x-goog-api-key` header usage, `SettingsContext`, `ConsentModal`, strict JSON validation + 1 retry (`42/42` tests, `632ms` build).

@@ -6,7 +6,7 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom polyfills for browser APIs used by Recharts and ThemeContext
+// jsdom polyfills for browser APIs used by ThemeContext and UI components
 if (!window.matchMedia) {
   window.matchMedia = vi.fn().mockImplementation((query) => ({
     matches: false,
