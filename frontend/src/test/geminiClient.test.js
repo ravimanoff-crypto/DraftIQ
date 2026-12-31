@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GEMINI_MODEL } from '../config/gemini';
 import { AiAnalysisError } from '../utils/aiErrors';
-import { analyzeResumeWithGemini } from '../utils/geminiClient';
+import { analyzeResumeWithGemini, testGeminiApiKey } from '../utils/geminiClient';
 
 const VALID_JSON = JSON.stringify({
   summary:
@@ -118,5 +118,39 @@ describe('geminiClient', () => {
         expect(err.message).not.toContain('Private resume text');
       }
     }
+  });
+
+  it('testGeminiApiKey pings model with abortSignal and reports latency without resume data', async () => {
+    await expect(testGeminiApiKey({ apiKey: '  ' })).rejects.toMatchObject({ code: 'NO_API_KEY' });
+
+    const generateContent = vi.fn().mockResolvedValueOnce({ text: 'OK' });
+    const res = await testGeminiApiKey({
+      apiKey: 'fake-key-value',
+      loadGenAi: async () => createFakeSdk(generateContent),
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.model).toBe(GEMINI_MODEL);
+    expect(res.latencyMs).toBeGreaterThanOrEqual(1);
+    const call = generateContent.mock.calls[0][0];
+    expect(call.contents).toBe('Reply with OK only.');
+    expect(call.config.abortSignal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('cancels request cleanly when external AbortSignal is aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    const generateContent = vi.fn();
+    await expect(
+      analyzeResumeWithGemini({
+        apiKey: 'fake-key-value',
+        resumeText: 'Jordan Rivera resume',
+        signal: controller.signal,
+        loadGenAi: async () => createFakeSdk(generateContent),
+      })
+    ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+
+    expect(generateContent).not.toHaveBeenCalled();
   });
 });

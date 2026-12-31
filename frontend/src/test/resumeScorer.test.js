@@ -150,4 +150,28 @@ describe('resumeScorer (deterministic rule-based engine)', () => {
     expect(run2).toEqual(run1);
     expect(run3).toEqual(run1);
   });
+
+  it('handles empty text safely and penalizes excessive page count and duplicate metrics/skills', () => {
+    const empty = scoreResume({ text: '', pageCount: 1 });
+    expect(empty.score).toBeGreaterThanOrEqual(0);
+    expect(empty.score).toBeLessThanOrEqual(10);
+    expect(empty.breakdown.reduce((s, c) => s + c.max, 0)).toBe(100);
+
+    const onePage = scoreResume({ text: STRONG_FICTIONAL_RESUME, pageCount: 1 });
+    const fivePage = scoreResume({ text: STRONG_FICTIONAL_RESUME, pageCount: 5 });
+    expect(byId(fivePage, 'readability').earned).toBeLessThan(byId(onePage, 'readability').earned);
+
+    const dupResume = `Alex Test
+alex@example.com
+Skills
+React, react, REACT, Vite
+Experience
+- Built app improving speed by 20%.
+- Built tool improving speed by 20%.`;
+    const dupScore = scoreResume({ text: dupResume, pageCount: 1 });
+    const skillsEvidence = byId(dupScore, 'skills').evidence.join(' ');
+    expect(skillsEvidence).toContain('Distinct skills parsed (2)');
+    const impactEvidence = byId(dupScore, 'impact').evidence.join(' ');
+    expect(impactEvidence).toContain('Measurable results (1)');
+  });
 });

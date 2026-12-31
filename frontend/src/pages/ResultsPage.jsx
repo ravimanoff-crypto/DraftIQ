@@ -24,6 +24,7 @@ import {
   TipCard,
   useToast,
 } from '../components';
+import { BRAND_NAME } from '../config/brand';
 import { useAnalysis } from '../context/AnalysisContext';
 import { useSettings } from '../context/SettingsContext';
 import { SAMPLE_ANALYSIS } from '../data/sampleAnalysis';
@@ -40,12 +41,12 @@ const PRIORITY_FILTERS = [
 export function ResultsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { analysis: realAnalysis, setAnalysis, clearAnalysis } = useAnalysis();
+  const { analysis: realAnalysis, saveAiForAnalysis, clearAnalysis, logActivity } = useAnalysis();
   const { apiKey, hasApiKey, hasConsented, grantConsent } = useSettings();
   const { showToast } = useToast();
 
   const wantsSample = searchParams.get('sample') === '1';
-  const [showSampleWhenEmpty, setShowSampleWhenEmpty] = useState(true);
+  const [showSampleWhenEmpty, setShowSampleWhenEmpty] = useState(false);
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [consentModalOpen, setConsentModalOpen] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
@@ -91,11 +92,8 @@ export function ResultsPage() {
 
       if (requestIdRef.current !== reqId) return;
 
-      setAnalysis((prev) =>
-        prev && !prev.isSample && prev.text === realAnalysis.text
-          ? { ...prev, ai: result }
-          : prev
-      );
+      await saveAiForAnalysis(realAnalysis.id, realAnalysis.text, result);
+      logActivity('Generated AI insights', realAnalysis.fileName);
       setPriorityFilter('all');
       showToast({
         variant: 'success',
@@ -152,40 +150,55 @@ export function ResultsPage() {
     setAiLoading(false);
     setAiError(null);
     clearAnalysis();
-    navigate('/');
+    navigate('/resume');
   };
 
   return (
     <AppShell
-      title="Results"
+      title="AI CV Analysis"
       subtitle="Resume quality score, breakdown, summary, strengths, and practical tips."
-      actions={
-        <Link to="/">
+      headerRight={
+        <Link to="/resume">
           <Button variant="secondary" size="sm" icon={Upload}>
             Upload PDF
           </Button>
         </Link>
       }
     >
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="space-y-5">
         {!activeAnalysis ? (
-          <Card>
-            <EmptyState
-              icon={FileSearch}
-              title="No resume analyzed yet"
-              description="Upload a PDF on the Home screen to calculate your real Resume quality score, or load the fictional sample preview."
-              actionLabel="Load Sample Preview"
-              onAction={() => {
-                setPriorityFilter('all');
-                setShowSampleWhenEmpty(true);
-              }}
-            />
-            <div className="mt-4 flex justify-center">
-              <Link to="/">
-                <Button variant="primary" size="sm" icon={Upload}>
-                  Go to Upload
-                </Button>
-              </Link>
+          <Card highlighted padding="lg">
+            <div className="mx-auto flex max-w-lg flex-col items-center gap-4 text-center">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-current/25 bg-[var(--color-highlight-pill-bg)]/15 text-[var(--color-highlight-text)]">
+                <FileSearch className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="space-y-1.5">
+                <h2 className="text-[20px] font-semibold tracking-tight text-[var(--color-highlight-text)]">
+                  No resume analyzed yet
+                </h2>
+                <p className="text-[13px] leading-relaxed text-[var(--color-highlight-muted)]">
+                  Upload a PDF on My Resume to calculate your real Resume quality score, or load the
+                  fictional sample preview.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <Link to="/resume">
+                  <Button variant="highlight" size="sm" icon={Upload}>
+                    Go to My Resume
+                  </Button>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPriorityFilter('all');
+                    setShowSampleWhenEmpty(true);
+                    logActivity('Loaded sample preview', 'Sample resume');
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-current/30 bg-transparent px-3.5 text-xs font-medium text-[var(--color-highlight-text)] cursor-pointer transition-opacity hover:opacity-80"
+                >
+                  Load Sample Preview
+                </button>
+              </div>
             </div>
           </Card>
         ) : (
@@ -210,8 +223,8 @@ export function ResultsPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      Showing a fictional resume (&ldquo;Jordan Rivera&rdquo;). Upload a PDF on the
-                      Home screen to compute your real local score.
+                      Showing a fictional resume (&ldquo;Jordan Rivera&rdquo;). Upload a PDF on My
+                      Resume to compute your real local score.
                     </p>
                   </div>
                 </div>
@@ -245,8 +258,9 @@ export function ResultsPage() {
                       </span>
                     </div>
                     <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
-                      Extracted and scored strictly inside your browser memory. Nothing was saved to
-                      disk or sent to a DraftIQ server.
+                      Extracted and scored locally in your browser
+                      {activeAnalysis.id ? ' and saved in IndexedDB on this device.' : ' memory.'}{' '}
+                      Nothing was sent to a {BRAND_NAME} server.
                     </p>
                   </div>
                 </div>
@@ -371,7 +385,39 @@ export function ResultsPage() {
                       </StatusBadge>
                     )
                   }
+                  actions={
+                    !isSample ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon={Sparkles}
+                        loading={aiLoading}
+                        onClick={handleRequestAi}
+                      >
+                        Regenerate
+                      </Button>
+                    ) : null
+                  }
                 >
+                  {aiError && (
+                    <div className="mb-4">
+                      <ErrorState
+                        title={aiError.title}
+                        message={aiError.message}
+                        onRetry={
+                          aiError.code === 'INVALID_API_KEY' || aiError.code === 'NO_API_KEY'
+                            ? () => navigate('/settings')
+                            : handleRequestAi
+                        }
+                        retryLabel={
+                          aiError.code === 'INVALID_API_KEY' || aiError.code === 'NO_API_KEY'
+                            ? 'Open Settings'
+                            : 'Try again'
+                        }
+                      />
+                    </div>
+                  )}
+
                   <div
                     role="group"
                     aria-label="Filter tips by priority"
@@ -486,7 +532,7 @@ export function ResultsPage() {
                       </Link>
                     )}
 
-                    <Link to="/results?sample=1">
+                    <Link to="/analysis?sample=1">
                       <Button variant="ghost" size="md" icon={FlaskConical}>
                         Preview Sample AI Layout
                       </Button>

@@ -8,9 +8,6 @@
 uploads/
 *.pdf
 
-# Temporary leftover local venv (remove once old uvicorn process is stopped)
-.venv/
-
 # Node / Frontend
 node_modules/
 frontend/dist/

@@ -1,8 +1,9 @@
 import { useId } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
 /**
- * Monochrome circular score indicator with optional diagonal-hatch SVG pattern.
- * Communicates value via tabular numerals + arc length + optional pattern + label.
+ * Monochrome circular score indicator with animated arc draw (Framer Motion, reduced-motion safe).
+ * Communicates value via tabular monospace numerals + arc length + label.
  */
 export function ScoreRing({
   score = 0,
@@ -14,6 +15,7 @@ export function ScoreRing({
   className = '',
 }) {
   const uid = useId();
+  const prefersReduced = useReducedMotion();
   const patternId = `ring-hatch-${uid.replace(/:/g, '')}`;
   const clamped = Math.max(0, Math.min(100, Number(score) || 0));
   const radius = (size - strokeWidth) / 2;
@@ -26,7 +28,10 @@ export function ScoreRing({
       role="img"
       aria-label={`${label}: ${clamped} out of 100`}
     >
-      <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+      <div
+        className="relative inline-flex items-center justify-center"
+        style={{ width: size, height: size }}
+      >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
           <defs>
             <pattern
@@ -37,7 +42,7 @@ export function ScoreRing({
               patternTransform="rotate(45)"
             >
               <rect width="6" height="6" fill="var(--chart-stroke-primary)" />
-              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-bg)" strokeWidth="2" />
+              <line x1="0" y1="0" x2="0" y2="6" stroke="var(--color-card)" strokeWidth="2" />
             </pattern>
           </defs>
           <circle
@@ -48,7 +53,7 @@ export function ScoreRing({
             stroke="var(--chart-track)"
             strokeWidth={strokeWidth}
           />
-          <circle
+          <motion.circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
@@ -57,18 +62,19 @@ export function ScoreRing({
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             strokeDasharray={circumference}
-            strokeDashoffset={dashOffset}
-            style={{ transition: 'stroke-dashoffset 450ms ease-out' }}
+            initial={prefersReduced ? { strokeDashoffset: dashOffset } : { strokeDashoffset: circumference }}
+            animate={{ strokeDashoffset: dashOffset }}
+            transition={prefersReduced ? { duration: 0 } : { duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
           <span
-            className="font-semibold tracking-tight text-[var(--color-text)] tabular-nums"
+            className="font-mono-score font-semibold tracking-tight text-[var(--color-text)]"
             style={{ fontSize: Math.round(size * 0.24) }}
           >
             {Math.round(clamped)}
           </span>
-          <span className="text-[11px] font-medium text-[var(--color-text-muted)] uppercase tracking-wider">
+          <span className="font-mono-score text-[11px] font-medium text-[var(--color-text-muted)] uppercase tracking-wider">
             / 100
           </span>
         </div>

@@ -1,4 +1,6 @@
-import { AlertCircle, AlertTriangle, Info } from 'lucide-react';
+import { useState } from 'react';
+import { AlertCircle, AlertTriangle, Check, Copy, Info } from 'lucide-react';
+import { Button } from './Button';
 import { StatusBadge } from './StatusBadge';
 
 const PRIORITY_META = {
@@ -24,7 +26,7 @@ const PRIORITY_META = {
 
 /**
  * Renders bracketed placeholders such as [X%] or [N] as styled monochrome spans
- * without dangerouslySetInnerHTML.
+ * without raw HTML injection.
  */
 function renderWithPlaceholders(text) {
   const parts = String(text || '').split(/(\[[^\]]+\])/g);
@@ -41,13 +43,25 @@ function renderWithPlaceholders(text) {
 }
 
 export function TipCard({ tip }) {
+  const [copied, setCopied] = useState(false);
   const priorityKey = String(tip?.priority || 'medium').toLowerCase();
   const meta = PRIORITY_META[priorityKey] || PRIORITY_META.medium;
+
+  const handleCopyRewrite = async () => {
+    if (!tip?.example_rewrite) return;
+    try {
+      await navigator.clipboard.writeText(tip.example_rewrite);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard blocked in restricted browser contexts
+    }
+  };
 
   return (
     <article
       className={[
-        'rounded-[16px] bg-[var(--color-surface-elevated)] p-4 sm:p-5 space-y-3',
+        'rounded-[16px] bg-[var(--color-surface)] p-4 sm:p-5 space-y-3',
         meta.border,
       ].join(' ')}
     >
@@ -57,9 +71,7 @@ export function TipCard({ tip }) {
             {meta.label}
           </StatusBadge>
           {tip?.section && (
-            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-text)]">
-              {tip.section}
-            </span>
+            <span className="ui-tag">{tip.section}</span>
           )}
         </div>
       </div>
@@ -76,10 +88,21 @@ export function TipCard({ tip }) {
       </div>
 
       {tip?.example_rewrite && (
-        <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3 space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
-            Example rewrite (replace bracketed placeholders)
-          </p>
+        <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-card)] px-3.5 py-3 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+              Example rewrite (replace bracketed placeholders)
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={copied ? Check : Copy}
+              onClick={handleCopyRewrite}
+              aria-label={`Copy rewrite for ${tip.section || 'tip'}`}
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
           <p className="text-sm leading-relaxed text-[var(--color-text)] break-words">
             {renderWithPlaceholders(tip.example_rewrite)}
           </p>

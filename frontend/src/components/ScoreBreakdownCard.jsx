@@ -36,10 +36,10 @@ function CategoryRow({ item }) {
         </div>
 
         <div className="shrink-0 text-right">
-          <span className="text-base font-semibold text-[var(--color-text)] tabular-nums">
+          <span className="font-mono-score text-base font-semibold text-[var(--color-text)]">
             {item.earned}
           </span>
-          <span className="text-sm text-[var(--color-text-muted)] tabular-nums">
+          <span className="font-mono-score text-sm text-[var(--color-text-muted)]">
             {' '}/ {item.max} pts
           </span>
         </div>

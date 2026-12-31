@@ -4,7 +4,7 @@ import { Button } from './Button';
 
 /**
  * Accessible monochrome PDF drag-and-drop upload zone.
- * Avoids nested interactive elements by exposing a dedicated Browse PDF button.
+ * Supports default spacious layout and a compact variant for the 260px side column.
  */
 export function Dropzone({
   onFileSelect,
@@ -14,6 +14,7 @@ export function Dropzone({
   accept = '.pdf,application/pdf',
   inputLabel = 'Choose PDF resume file',
   selectedFileName,
+  compact = false,
 }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
@@ -43,29 +44,50 @@ export function Dropzone({
         handleFiles(e.dataTransfer?.files);
       }}
       className={[
-        'flex flex-col items-center justify-center rounded-[16px] border-2 border-dashed px-5 py-10 sm:px-8 sm:py-12 text-center',
+        'flex flex-col items-center justify-center rounded-[14px] border border-dashed text-center',
         'transition-[background-color,border-color] duration-200',
+        compact ? 'px-3.5 py-5' : 'px-5 py-10 sm:px-8 sm:py-12 rounded-[16px] border-2',
         dragging
           ? 'border-[var(--color-border-strong)] bg-[var(--color-hover)]'
-          : 'border-[var(--color-border-muted)] bg-[var(--color-surface-elevated)]',
+          : 'border-[var(--color-border-muted)] bg-[var(--color-surface)]',
         disabled ? 'opacity-60' : '',
       ]
         .filter(Boolean)
         .join(' ')}
     >
-      <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]">
-        <Upload className="h-5 w-5" aria-hidden="true" />
+      <div
+        className={[
+          'inline-flex items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)]',
+          compact ? 'mb-2.5 h-9 w-9' : 'mb-4 h-12 w-12',
+        ].join(' ')}
+      >
+        <Upload className={compact ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
       </div>
 
-      <h2 className="text-base sm:text-lg font-semibold text-[var(--color-text)]">
+      <h3
+        className={[
+          'font-semibold text-[var(--color-text)]',
+          compact ? 'text-[13px]' : 'text-base sm:text-lg',
+        ].join(' ')}
+      >
         {dragging
-          ? 'Release to select your PDF'
+          ? 'Release to select PDF'
           : selectedFileName
             ? 'Replace selected PDF'
-            : 'Drop your PDF resume here'}
-      </h2>
-      <p className="mt-1.5 max-w-md text-sm text-[var(--color-text-muted)]">
-        PDF only • Max {maxSizeMb} MB • Max {maxPages} pages • Processed in your browser
+            : compact
+              ? 'Drop your PDF here'
+              : 'Drop your PDF resume here'}
+      </h3>
+
+      <p
+        className={[
+          'mt-1 text-[var(--color-text-muted)]',
+          compact ? 'text-[11px] leading-relaxed' : 'max-w-md text-[13px]',
+        ].join(' ')}
+      >
+        {compact
+          ? `PDF only · Max ${maxSizeMb} MB · ${maxPages} pages`
+          : `PDF only · Max ${maxSizeMb} MB · Max ${maxPages} pages · Processed in your browser`}
       </p>
 
       <input
@@ -82,10 +104,10 @@ export function Dropzone({
         }}
       />
 
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+      <div className={compact ? 'mt-3.5' : 'mt-6'}>
         <Button
           variant="primary"
-          size="md"
+          size={compact ? 'sm' : 'md'}
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
         >

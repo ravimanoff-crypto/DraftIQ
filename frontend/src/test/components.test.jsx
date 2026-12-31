@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import {
   Button,
   Card,
+  Drawer,
   Dropzone,
   EmptyState,
   ErrorState,
@@ -15,9 +16,11 @@ import {
   ScoreRing,
   Sidebar,
   Skeleton,
+  Slider,
   Table,
   TipCard,
   Toast,
+  Tooltip,
   ToastProvider,
   useToast,
 } from '../components';
@@ -104,8 +107,9 @@ describe('Reusable monochrome components', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getAllByRole('link', { name: 'Upload' }).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByRole('link', { name: 'Results' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: 'Dashboard' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: 'My Resume' }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: 'Analysis' }).length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByRole('link', { name: 'Settings' }).length).toBeGreaterThanOrEqual(2);
     const mobileDialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
     await user.click(within(mobileDialog).getByRole('button', { name: 'Close navigation' }));
@@ -253,5 +257,43 @@ describe('Reusable monochrome components', () => {
     expect(screen.getByText('High priority')).toBeInTheDocument();
     expect(screen.getByText('[X%]')).toHaveClass('ui-placeholder');
     expect(screen.getByText('[N]')).toHaveClass('ui-placeholder');
+  });
+
+  it('Slider, Drawer, Tooltip, and highlighted Card expose expected semantics', async () => {
+    const user = userEvent.setup();
+    const onSliderChange = vi.fn();
+    const onCloseDrawer = vi.fn();
+
+    render(
+      <div>
+        <Card highlighted title="Featured">
+          <p>Highlight content</p>
+        </Card>
+        <Slider
+          label="Min weight"
+          min={0}
+          max={25}
+          step={5}
+          value={10}
+          onChange={onSliderChange}
+          formatValue={(v) => `${v} pts`}
+        />
+        <Tooltip label="Quick action">
+          <button type="button">Icon button</button>
+        </Tooltip>
+        <Drawer open onClose={onCloseDrawer} title="Filters">
+          <p>Filter panel</p>
+        </Drawer>
+      </div>
+    );
+
+    expect(screen.getByText('Featured').closest('section')).toHaveClass('ui-card-highlight');
+    expect(screen.getByText('10 pts')).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: 'Min weight' })).toHaveValue('10');
+
+    const dialog = screen.getByRole('dialog', { name: 'Filters' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await user.keyboard('{Escape}');
+    expect(onCloseDrawer).toHaveBeenCalledTimes(1);
   });
 });

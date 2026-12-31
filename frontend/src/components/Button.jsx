@@ -2,23 +2,27 @@ import { Loader2 } from 'lucide-react';
 
 const VARIANT_CLASSES = {
   primary: [
-    'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] border border-transparent',
-    'hover:bg-[var(--color-inverse-hover)] active:bg-[var(--color-inverse-active)] active:scale-[0.985]',
+    'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] border border-transparent shadow-sm',
+    'hover:bg-[var(--color-inverse-hover)] active:bg-[var(--color-inverse-active)] active:scale-[0.98]',
   ].join(' '),
   secondary: [
-    'bg-transparent text-[var(--color-text)] border border-[var(--color-border-muted)]',
-    'hover:bg-[var(--color-hover)] hover:border-[var(--color-border-strong)] active:bg-[var(--color-active)] active:scale-[0.985]',
+    'bg-[var(--color-card)] text-[var(--color-text)] border border-[var(--color-border)] shadow-sm',
+    'hover:bg-[var(--color-hover)] hover:border-[var(--color-border-muted)] active:bg-[var(--color-active)] active:scale-[0.98]',
   ].join(' '),
   ghost: [
     'bg-transparent text-[var(--color-text)] border border-transparent',
-    'hover:bg-[var(--color-hover)] active:bg-[var(--color-active)]',
+    'hover:bg-[var(--color-hover)] active:bg-[var(--color-active)] active:scale-[0.98]',
+  ].join(' '),
+  highlight: [
+    'bg-[var(--color-highlight-pill-bg)] text-[var(--color-highlight-pill-text)] border border-transparent',
+    'hover:bg-[var(--color-highlight-pill-hover)] active:scale-[0.98]',
   ].join(' '),
 };
 
 const SIZE_CLASSES = {
-  sm: 'h-9 px-3.5 text-sm gap-1.5',
-  md: 'h-10 px-5 text-sm gap-2',
-  lg: 'h-12 px-6 text-[0.95rem] gap-2',
+  sm: 'h-9 px-3.5 text-[12px] sm:text-[13px] gap-1.5',
+  md: 'h-10 px-5 text-[13px] gap-2',
+  lg: 'h-11 px-6 text-sm gap-2',
 };
 
 export function Button({
@@ -43,7 +47,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={[
         'inline-flex items-center justify-center whitespace-nowrap rounded-full font-medium cursor-pointer select-none',
-        'transition-[background-color,border-color,color,transform,opacity] duration-200',
+        'transition-[background-color,border-color,color,transform,opacity,box-shadow] duration-200',
         'disabled:cursor-not-allowed disabled:opacity-70 disabled:active:scale-100',
         'disabled:bg-[var(--color-disabled-bg)] disabled:text-[var(--color-disabled-text)] disabled:border-[var(--color-disabled-border)]',
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,

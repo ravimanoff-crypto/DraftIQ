@@ -1,15 +1,12 @@
 import { NavLink } from 'react-router-dom';
-import {
-  FileSearch,
-  Settings,
-  Upload,
-  X,
-} from 'lucide-react';
+import { FileText, LayoutGrid, ScanSearch, Settings, X } from 'lucide-react';
+import { BRAND_INITIAL, BRAND_NAME } from '../config/brand';
 import { StatusBadge } from './StatusBadge';
 
 export const APP_NAV_ITEMS = [
-  { to: '/', label: 'Upload', icon: Upload },
-  { to: '/results', label: 'Results', icon: FileSearch },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
+  { to: '/resume', label: 'My Resume', icon: FileText },
+  { to: '/analysis', label: 'Analysis', icon: ScanSearch },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -26,9 +23,9 @@ function SidebarContent({ items, onNavigate, showClose = false, onClose }) {
             aria-hidden="true"
             className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] text-sm font-bold"
           >
-            D
+            {BRAND_INITIAL}
           </span>
-          <span className="text-base">DraftIQ</span>
+          <span className="text-base">{BRAND_NAME}</span>
         </NavLink>
         {showClose && (
           <button

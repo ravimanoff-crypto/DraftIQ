@@ -1,4 +1,5 @@
 import { Shield } from 'lucide-react';
+import { BRAND_NAME } from '../config/brand';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { StatusBadge } from './StatusBadge';
@@ -44,7 +45,7 @@ export function ConsentModal({ open, onCancel, onConfirm }) {
             API key.
           </li>
           <li>
-            DraftIQ has no server and does not store, log, or put your resume text or key in any
+            {BRAND_NAME} has no server and does not store, log, or put your resume text or key in any
             URL.
           </li>
           <li>

@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { BRAND_NAME } from '../config/brand';
 import { Button, ErrorState } from './index';
 
 export class ErrorBoundary extends Component {
@@ -18,7 +19,7 @@ export class ErrorBoundary extends Component {
           <div className="w-full max-w-lg space-y-4">
             <ErrorState
               title="Unexpected interface error"
-              message="DraftIQ encountered an unexpected display error. Reload the page to recover."
+              message={`${BRAND_NAME} encountered an unexpected display error. Reload the page to recover.`}
               retryLabel="Reload page"
               onRetry={() => window.location.reload()}
             />

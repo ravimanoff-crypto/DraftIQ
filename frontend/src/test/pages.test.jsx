@@ -2,13 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { AppRoutes } from '../App';
 import { ThemeProvider } from '../context/ThemeContext';
 import { SettingsProvider } from '../context/SettingsContext';
 import { AnalysisProvider } from '../context/AnalysisContext';
+import { CareerCoachProvider } from '../context/CareerCoachContext';
 import { ToastProvider } from '../components';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SAMPLE_ANALYSIS } from '../data/sampleAnalysis';
+import { clearAllLocalDb } from '../db/resumeStore';
 import { AiAnalysisError } from '../utils/aiErrors';
 import * as pdfExtractor from '../utils/pdfExtractor';
 import * as geminiClient from '../utils/geminiClient';
@@ -16,15 +19,19 @@ import * as geminiClient from '../utils/geminiClient';
 function renderApp(route) {
   return render(
     <ThemeProvider>
-      <SettingsProvider>
-        <AnalysisProvider>
-          <ToastProvider>
-            <MemoryRouter initialEntries={[route]}>
-              <AppRoutes />
-            </MemoryRouter>
-          </ToastProvider>
-        </AnalysisProvider>
-      </SettingsProvider>
+      <MotionConfig reducedMotion="always">
+        <SettingsProvider>
+          <AnalysisProvider>
+            <CareerCoachProvider>
+              <ToastProvider>
+                <MemoryRouter initialEntries={[route]}>
+                  <AppRoutes />
+                </MemoryRouter>
+              </ToastProvider>
+            </CareerCoachProvider>
+          </AnalysisProvider>
+        </SettingsProvider>
+      </MotionConfig>
     </ThemeProvider>
   );
 }
@@ -69,10 +76,11 @@ const MOCK_AI_RESULT = {
   ],
 };
 
-describe('DraftIQ screens (Phases B–D integration)', () => {
-  beforeEach(() => {
+describe('DraftIQ Phase 2 workspace and flows', () => {
+  beforeEach(async () => {
     vi.restoreAllMocks();
     window.localStorage.clear();
+    await clearAllLocalDb();
     document.documentElement.setAttribute('data-theme', 'light');
     document.documentElement.removeAttribute('data-high-contrast');
     document.documentElement.removeAttribute('data-reduced-motion');
@@ -85,9 +93,88 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
     expect(earnedSum).toBe(SAMPLE_ANALYSIS.score);
   });
 
-  it('Upload page validates wrong type, empty, oversize, and allows removing a valid PDF', async () => {
+  it('Landing page renders all 7 sections, Sample demo, single highlighted card, and FAQ accordion', async () => {
     const user = userEvent.setup();
     renderApp('/');
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Know what your resume says before a recruiter does.',
+      })
+    ).toBeInTheDocument();
+
+    // Primary hero CTAs
+    expect(screen.getAllByRole('link', { name: /Analyze my resume/i }).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole('link', { name: /Try with sample/i }).length).toBeGreaterThanOrEqual(2);
+
+    // Exactly one highlighted card on /
+    expect(document.querySelectorAll('.ui-card-highlight').length).toBe(1);
+
+    // Core sections present
+    expect(screen.getByRole('heading', { name: /Three honest steps/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Built for clarity, honesty, and privacy/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Interactive score breakdown/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Clear boundaries on where your data goes/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Common questions/i })).toBeInTheDocument();
+
+    // Sample demo labels and live status filter scoped strictly to #demo section
+    expect(screen.getAllByText('Sample').length).toBeGreaterThanOrEqual(3);
+    const demoSection = screen.getByRole('region', { name: 'Interactive score breakdown' });
+    const filterGroup = within(demoSection).getByRole('group', { name: 'Filter sample breakdown' });
+    await user.click(within(filterGroup).getByRole('button', { name: 'Needs work' }));
+    expect(within(demoSection).getByText('Action verbs and measurable results')).toBeInTheDocument();
+    expect(within(demoSection).queryByText('Contact details')).not.toBeInTheDocument();
+
+    // FAQ API key question open by default with official Google AI Studio link
+    const apiLink = screen.getByRole('link', { name: /Open Google AI Studio API Keys/i });
+    expect(apiLink).toHaveAttribute('href', 'https://aistudio.google.com/apikey');
+
+    // Toggle another FAQ item
+    await user.click(screen.getByRole('button', { name: /Do I need an API key/i }));
+    expect(screen.getByText(/zero network calls/i)).toBeInTheDocument();
+  });
+
+  it('Dashboard shows greeting, Not measured yet metrics, exactly one highlighted card, and live filtering', async () => {
+    const user = userEvent.setup();
+    renderApp('/dashboard');
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Good (morning|afternoon|evening)/i)
+    );
+
+    const metrics = screen.getByLabelText('Workspace metrics');
+    expect(within(metrics).getAllByText('Not measured yet').length).toBe(3);
+
+    // Exactly one highlighted dark/inverted card per view
+    expect(document.querySelectorAll('.ui-card-highlight').length).toBe(1);
+
+    // Live search filters cards cleanly
+    const search = screen.getByLabelText('Search');
+    await user.type(search, 'Mock Interview');
+    expect(screen.getByText('Mock Interview')).toBeInTheDocument();
+    expect(screen.queryByText('Contact details')).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.selectOptions(screen.getByLabelText('Focus'), 'rubric');
+    expect(screen.getByText('Contact details')).toBeInTheDocument();
+    expect(screen.queryByText('Gemini AI insights')).not.toBeInTheDocument();
+
+    // Slider filters scoring rubric categories by minimum weight
+    const slider = screen.getByRole('slider', { name: 'Min. rubric weight' });
+    fireEvent.change(slider, { target: { value: '20' } });
+    expect(screen.getByText('2 of 6 shown')).toBeInTheDocument();
+    expect(screen.getByText('Required sections')).toBeInTheDocument();
+    expect(screen.queryByText('Contact details')).not.toBeInTheDocument();
+
+    // Empty state on impossible search
+    await user.type(search, 'zzznonexistentcardzzz');
+    expect(screen.getByText('No matching cards')).toBeInTheDocument();
+  });
+
+  it('My Resume page validates wrong type, empty, oversize, and allows removing a valid PDF', async () => {
+    const user = userEvent.setup();
+    renderApp('/resume');
     const fileInput = await screen.findByLabelText('Choose PDF resume file');
 
     fireEvent.change(fileInput, {
@@ -122,7 +209,7 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
     vi.spyOn(pdfExtractor, 'extractTextFromPdf').mockResolvedValueOnce(MOCK_EXTRACTED);
 
     const user = userEvent.setup();
-    renderApp('/');
+    renderApp('/resume');
     const fileInput = await screen.findByLabelText('Choose PDF resume file');
     fireEvent.change(fileInput, {
       target: { files: [new File(['%PDF-1.4\n'], 'jordan-real.pdf', { type: 'application/pdf' })] },
@@ -138,8 +225,44 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Analyze another PDF' }));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Resume Analyzer' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'My Resume' })).toBeInTheDocument()
     );
+  });
+
+  it('My Resume persists versions in IndexedDB, shows extracted preview, renames, and deletes with confirmation', async () => {
+    vi.spyOn(pdfExtractor, 'extractTextFromPdf').mockResolvedValueOnce(MOCK_EXTRACTED);
+
+    const user = userEvent.setup();
+    renderApp('/resume');
+    const fileInput = await screen.findByLabelText('Choose PDF resume file');
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['%PDF-1.4\n'], 'jordan-real.pdf', { type: 'application/pdf' })] },
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Analyze Resume' }));
+    await waitFor(() => expect(screen.getByText('Local PDF score')).toBeInTheDocument());
+
+    // Return to My Resume — saved version & extracted preview persist from IndexedDB
+    await user.click(screen.getByRole('link', { name: 'Upload PDF' }));
+    const versionList = await screen.findByLabelText('Saved resume versions');
+    expect(within(versionList).getByText('v1 — jordan-real.pdf')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Extracted resume text preview')).toHaveTextContent(
+      'Frontend developer building accessible web apps.'
+    );
+
+    // Rename saved version
+    await user.click(screen.getByRole('button', { name: /Rename v1 — jordan-real\.pdf/i }));
+    const renameInput = screen.getByLabelText('Version label');
+    await user.clear(renameInput);
+    await user.type(renameInput, 'React Engineer v1');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findAllByText('React Engineer v1')).length).toBeGreaterThanOrEqual(1);
+
+    // Delete with confirmation modal
+    await user.click(screen.getByRole('button', { name: /Delete React Engineer v1/i }));
+    const modal = await screen.findByRole('dialog', { name: 'Delete saved version?' });
+    await user.click(within(modal).getByRole('button', { name: 'Confirm delete' }));
+    expect(await screen.findByText('No saved versions yet')).toBeInTheDocument();
   });
 
   it('Consent modal gates first Gemini call and renders Gemini AI insights cleanly', async () => {
@@ -152,7 +275,7 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
       .mockResolvedValueOnce(MOCK_AI_RESULT);
 
     const user = userEvent.setup();
-    renderApp('/');
+    renderApp('/resume');
     const fileInput = await screen.findByLabelText('Choose PDF resume file');
     fireEvent.change(fileInput, {
       target: { files: [new File(['%PDF-1.4\n'], 'jordan-real.pdf', { type: 'application/pdf' })] },
@@ -186,7 +309,7 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
     );
 
     const user = userEvent.setup();
-    renderApp('/');
+    renderApp('/resume');
     const fileInput = await screen.findByLabelText('Choose PDF resume file');
     fireEvent.change(fileInput, {
       target: { files: [new File(['%PDF-1.4\n'], 'jordan-real.pdf', { type: 'application/pdf' })] },
@@ -200,10 +323,13 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
     expect(screen.getByText('Local PDF score')).toBeInTheDocument();
   });
 
-  it('Results page clearly labels Sample data, filters tips, and toggles empty state', async () => {
+  it('Analysis page starts empty honestly, supports opt-in Sample preview, and filters tips', async () => {
     const user = userEvent.setup();
-    renderApp('/results');
+    renderApp('/analysis');
 
+    expect(await screen.findByText('No resume analyzed yet')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Load Sample Preview' }));
     await waitFor(() =>
       expect(screen.getByText('Preview using fictional sample data')).toBeInTheDocument()
     );
@@ -222,18 +348,21 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Hide sample' }));
     expect(screen.getByText('No resume analyzed yet')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Load Sample Preview' }));
-    expect(screen.getByText('Preview using fictional sample data')).toBeInTheDocument();
   });
 
-  it('Settings keeps key in memory by default, supports opt-in Remember, Remove, and Clear data', async () => {
+  it('Settings updates optional local display name, keeps key in memory by default, and Clear data wipes all', async () => {
     const user = userEvent.setup();
     renderApp('/settings');
 
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Settings & About' })).toBeInTheDocument()
     );
+
+    const nameInput = screen.getByLabelText('Display name');
+    await user.type(nameInput, 'Alex Kim');
+    await user.click(screen.getByRole('button', { name: 'Save name' }));
+    expect(window.localStorage.getItem('draftiq_display_name')).toBe('Alex Kim');
+    expect(screen.getAllByText('AK').length).toBeGreaterThanOrEqual(1);
 
     await user.click(screen.getByRole('button', { name: 'Save key' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/Enter a Gemini API key/i);
@@ -266,21 +395,86 @@ describe('DraftIQ screens (Phases B–D integration)', () => {
     await user.click(screen.getByRole('switch', { name: 'Dark theme' }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 
-    await user.click(screen.getByRole('button', { name: 'Clear data' }));
+    await user.click(screen.getByRole('button', { name: 'Delete all data' }));
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Confirm clear' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm delete' }));
 
     await waitFor(() => expect(screen.getByText('No key set')).toBeInTheDocument());
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(window.localStorage.getItem('draftiq_theme')).toBeNull();
+    expect(window.localStorage.getItem('draftiq_display_name')).toBeNull();
     expect(window.localStorage.getItem('draftiq_gemini_api_key')).toBeNull();
     expect(window.localStorage.getItem('draftiq_remember_api_key')).toBeNull();
   });
 
-  it('redirects unknown routes back to /', async () => {
+  it('Settings tests API key, revokes consent, exports key-free JSON, and renders About card', async () => {
+    window.localStorage.setItem('draftiq_remember_api_key', 'true');
+    window.localStorage.setItem('draftiq_gemini_api_key', 'secret-placeholder-never-exported');
+    window.localStorage.setItem('draftiq_ai_consent', 'true');
+
+    const testSpy = vi.spyOn(geminiClient, 'testGeminiApiKey').mockResolvedValueOnce({
+      ok: true,
+      model: 'gemini-3.8-flash',
+      latencyMs: 142,
+    });
+
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    let capturedBlob = null;
+    URL.createObjectURL = vi.fn((blob) => {
+      capturedBlob = blob;
+      return 'blob:fake-export';
+    });
+    URL.revokeObjectURL = vi.fn();
+    const anchorClickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    try {
+      const user = userEvent.setup();
+      renderApp('/settings');
+
+      expect(await screen.findByRole('heading', { name: 'Settings & About' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'About DraftIQ' })).toBeInTheDocument();
+
+      // Test saved key
+      await user.click(screen.getByRole('button', { name: 'Test key' }));
+      await waitFor(() => expect(testSpy).toHaveBeenCalledTimes(1));
+      expect(await screen.findByText(/Connection verified/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/142 ms/i).length).toBeGreaterThanOrEqual(1);
+
+      // Revoke consent
+      await user.click(screen.getByRole('button', { name: 'Revoke consent' }));
+      expect(window.localStorage.getItem('draftiq_ai_consent')).toBeNull();
+      expect(screen.getByText(/Consent required before first use/i)).toBeInTheDocument();
+
+      // Export JSON and verify API key is strictly excluded
+      await user.click(screen.getByRole('button', { name: 'Export data' }));
+      await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1));
+      expect(capturedBlob).toBeTruthy();
+      const exportedText = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(capturedBlob);
+      });
+      expect(exportedText).toContain('"schemaVersion": 5');
+      expect(exportedText).not.toContain('secret-placeholder-never-exported');
+      expect(anchorClickSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+      anchorClickSpy.mockRestore();
+    }
+  });
+
+  it('redirects unknown routes to /', async () => {
     renderApp('/nonexistent-route');
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Resume Analyzer' })).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'Know what your resume says before a recruiter does.',
+        })
+      ).toBeInTheDocument()
     );
   });
 

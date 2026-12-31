@@ -47,7 +47,7 @@ export function MacToggle({
   return (
     <div
       className={[
-        'inline-flex items-center justify-between gap-4',
+        'flex items-center justify-between gap-3 min-w-0',
         disabled ? 'opacity-60' : '',
         className,
       ]
@@ -55,18 +55,18 @@ export function MacToggle({
         .join(' ')}
     >
       {(label || description) && (
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {label && (
             <label
               id={labelId}
               htmlFor={controlId}
-              className="block text-sm font-medium text-[var(--color-text)] cursor-pointer select-none"
+              className="block text-[13px] font-medium text-[var(--color-text)] leading-snug cursor-pointer select-none break-words"
             >
               {label}
             </label>
           )}
           {description && (
-            <p id={descId} className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+            <p id={descId} className="mt-0.5 text-[11px] leading-snug text-[var(--color-text-muted)] break-words">
               {description}
             </p>
           )}

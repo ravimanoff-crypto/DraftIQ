@@ -1,69 +1,346 @@
-import { useState } from 'react';
-import { Menu, Moon, Sun } from 'lucide-react';
-import { Sidebar } from './Sidebar';
-import { MacToggle } from './MacToggle';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import {
+  Briefcase,
+  ChevronDown,
+  ClipboardList,
+  Compass,
+  FileEdit,
+  FileText,
+  FlaskConical,
+  LayoutGrid,
+  Mail,
+  MessageSquare,
+  Mic,
+  Moon,
+  ScanSearch,
+  Settings,
+  Sun,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
+import { BRAND_INITIAL, BRAND_NAME } from '../config/brand';
+import { useSettings } from '../context/SettingsContext';
 import { useTheme } from '../context/ThemeContext';
+import { CareerCoachWidget } from './CareerCoachWidget';
+import { Tooltip } from './Tooltip';
 
-export function AppShell({ title, subtitle, actions, children }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+/**
+ * Full list of all 12 implemented workspace sections plus Career Coach (zero dead links).
+ */
+export const WORKSPACE_NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: LayoutGrid, primary: true },
+  { to: '/resume', label: 'My Resume', shortLabel: 'Resume', icon: FileText, primary: true },
+  { to: '/analysis', label: 'Analysis', shortLabel: 'Analysis', icon: ScanSearch, primary: true },
+  { to: '/jobs', label: 'Find Jobs', shortLabel: 'Jobs', icon: Briefcase, primary: true },
+  { to: '/tracker', label: 'Application Tracker', shortLabel: 'Tracker', icon: ClipboardList, primary: true },
+  { to: '/coach', label: 'Coach', shortLabel: 'Coach', icon: MessageSquare, primary: true },
+  { to: '/job-match', label: 'Job Match', shortLabel: 'Match', icon: Target, primary: false },
+  { to: '/editor', label: 'Resume Editor', shortLabel: 'Editor', icon: FileEdit, primary: false },
+  { to: '/cover-letter', label: 'Cover Letter', shortLabel: 'Letter', icon: Mail, primary: false },
+  { to: '/interview', label: 'Mock Interview', shortLabel: 'Interview', icon: Mic, primary: false },
+  { to: '/roadmap', label: 'Skill Gap & Roadmap', shortLabel: 'Roadmap', icon: Compass, primary: false },
+  { to: '/progress', label: 'Progress', shortLabel: 'Progress', icon: TrendingUp, primary: false },
+  { to: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, primary: false },
+];
+
+export function AppShell({
+  title,
+  subtitle,
+  showGreeting = false,
+  headerRight,
+  statRow,
+  showRail = true,
+  children,
+}) {
   const { isDark, toggleTheme } = useTheme();
+  const { initials } = useSettings();
+  const location = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef(null);
+  const mobileNavRef = useRef(null);
+
+  const primaryItems = WORKSPACE_NAV_ITEMS.filter((i) => i.primary);
+  const secondaryItems = WORKSPACE_NAV_ITEMS.filter((i) => !i.primary);
+  const isSecondaryActive = secondaryItems.some((i) => i.to === location.pathname);
+
+  useEffect(() => {
+    setMoreOpen(false);
+    const activeEl = mobileNavRef.current?.querySelector('[aria-current="page"]');
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDocClick = (e) => {
+      if (moreRef.current && !moreRef.current.contains(e.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
 
   return (
-    <div className="flex min-h-screen w-full bg-[var(--color-bg)] text-[var(--color-text)]">
-      <Sidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
+    <div className="app-canvas">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-[var(--color-inverse-bg)] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--color-inverse-text)] focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+      <div className="app-shell flex flex-col gap-5 lg:gap-6">
+        {/* Floating Top Bar */}
+        <header className="flex items-center justify-between gap-3">
+          <Link
+            to="/dashboard"
+            className="inline-flex shrink-0 items-center gap-2.5 text-[var(--color-text)] focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded-full pr-1"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] text-sm font-semibold tracking-tight shadow-sm"
+            >
+              {BRAND_INITIAL}
+            </span>
+            <span className="text-[15px] font-semibold tracking-tight">{BRAND_NAME}</span>
+          </Link>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-bg)]/95 backdrop-blur-sm">
-          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
+          {/* Center: 6 crisp primary links + accessible "More" tools dropdown */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-0.5 rounded-full bg-[var(--color-card)]/70 p-1 border border-[var(--color-card-border)] shadow-sm"
+          >
+            {primaryItems.map(({ to, shortLabel, label }) => (
+              <NavLink
+                key={to}
+                to={to}
+                title={label}
+                className={({ isActive }) =>
+                  [
+                    'rounded-full px-3.5 py-1.5 text-[12.5px] whitespace-nowrap transition-[background-color,color,transform] duration-200',
+                    isActive
+                      ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] font-medium shadow-sm'
+                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)] font-medium',
+                  ].join(' ')
+                }
+              >
+                {shortLabel || label}
+              </NavLink>
+            ))}
+
+            <div ref={moreRef} className="relative">
               <button
                 type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-hover)] lg:hidden cursor-pointer"
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreOpen((prev) => !prev)}
+                className={[
+                  'inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-[background-color,color] duration-200',
+                  isSecondaryActive
+                    ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] shadow-sm'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)]',
+                ].join(' ')}
               >
-                <Menu className="h-4 w-4" aria-hidden="true" />
+                <span>More</span>
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <h1 className="truncate text-base sm:text-lg font-semibold text-[var(--color-text)]">
+
+              {moreOpen && (
+                <div
+                  role="menu"
+                  aria-label="More workspace tools"
+                  className="absolute right-0 top-full z-50 mt-2 w-48 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-1.5 shadow-lg"
+                >
+                  {secondaryItems.map(({ to, label, icon: Icon }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      role="menuitem"
+                      onClick={() => setMoreOpen(false)}
+                      className={({ isActive }) =>
+                        [
+                          'flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors',
+                          isActive
+                            ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)]'
+                            : 'text-[var(--color-text)] hover:bg-[var(--color-hover)]',
+                        ].join(' ')
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{label}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+          </nav>
+
+          {/* Right: 40px white circular icon buttons + circular initials avatar */}
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/analysis?sample=1"
+              aria-label="Open sample preview"
+              title="Sample preview"
+              className="ui-icon-btn hidden sm:inline-flex h-10 w-10"
+            >
+              <FlaskConical className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={isDark ? 'Light theme' : 'Dark theme'}
+              className="ui-icon-btn h-10 w-10"
+            >
+              {isDark ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <Link
+              to="/settings"
+              aria-label="Open settings"
+              title="Settings"
+              className="ui-icon-btn hidden sm:inline-flex h-10 w-10"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/settings"
+              aria-label={`Profile and settings (${initials})`}
+              title="Profile & settings"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] text-xs font-semibold tracking-wide shadow-sm transition-transform duration-200 hover:scale-105 active:scale-95"
+            >
+              {initials}
+            </Link>
+          </div>
+        </header>
+
+        {/* Page Header */}
+        {(title || statRow) && (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                {title && (
+                  <h1
+                    className={
+                      showGreeting
+                        ? 'text-[30px] sm:text-[40px] font-normal tracking-[-0.03em] leading-[1.1] text-[var(--color-text)]'
+                        : 'text-[26px] sm:text-[34px] font-normal tracking-[-0.03em] leading-[1.15] text-[var(--color-text)]'
+                    }
+                  >
                     {title}
                   </h1>
-                </div>
+                )}
                 {subtitle && (
-                  <p className="hidden md:block truncate text-xs text-[var(--color-text-muted)]">
+                  <p className="text-[13px] text-[var(--color-text-muted)] max-w-2xl leading-relaxed">
                     {subtitle}
                   </p>
                 )}
               </div>
+              {headerRight && <div className="flex shrink-0 items-center gap-2">{headerRight}</div>}
             </div>
-
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              {actions && <div className="hidden sm:flex items-center gap-2">{actions}</div>}
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1">
-                <Sun className="h-3.5 w-3.5 text-[var(--color-text)]" aria-hidden="true" />
-                <MacToggle
-                  checked={isDark}
-                  onChange={toggleTheme}
-                  size="sm"
-                  aria-label="Dark mode"
-                  id="header-theme-toggle"
-                />
-                <Moon className="h-3.5 w-3.5 text-[var(--color-text)]" aria-hidden="true" />
-              </div>
-            </div>
+            {statRow}
           </div>
-        </header>
+        )}
 
-        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {actions && (
-            <div className="mb-4 flex flex-wrap items-center justify-end gap-2 sm:hidden">
-              {actions}
-            </div>
+        {/* Workspace body: 44px stacked icon rail (desktop) + main content */}
+        <div className="flex flex-1 min-w-0 gap-5">
+          {showRail && (
+            <aside
+              aria-label="Quick navigation rail"
+              className="hidden lg:flex lg:w-[44px] lg:shrink-0 lg:flex-col lg:gap-2 lg:pt-1"
+            >
+              {WORKSPACE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+                <Tooltip key={to} label={label} side="right">
+                  <NavLink
+                    to={to}
+                    aria-label={label}
+                    className={({ isActive }) =>
+                      ['ui-icon-btn h-11 w-11', isActive ? 'ui-icon-btn-active' : '']
+                        .filter(Boolean)
+                        .join(' ')
+                    }
+                  >
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </NavLink>
+                </Tooltip>
+              ))}
+
+              <div aria-hidden="true" className="mx-auto my-1 h-px w-5 bg-[var(--color-divider)]" />
+
+              <Tooltip label="Sample preview" side="right">
+                <Link
+                  to="/analysis?sample=1"
+                  aria-label="Sample preview"
+                  className="ui-icon-btn h-11 w-11"
+                >
+                  <FlaskConical className="h-[18px] w-[18px]" aria-hidden="true" />
+                </Link>
+              </Tooltip>
+
+              <Tooltip label={isDark ? 'Light theme' : 'Dark theme'} side="right">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={isDark ? 'Switch to light theme rail' : 'Switch to dark theme rail'}
+                  className="ui-icon-btn h-11 w-11"
+                >
+                  {isDark ? (
+                    <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  )}
+                </button>
+              </Tooltip>
+            </aside>
           )}
-          {children}
-        </main>
+
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1">
+            {children}
+          </main>
+        </div>
+
+        {/* Bottom icon rail for tablet & mobile (<1024px) */}
+        {showRail && (
+          <nav
+            ref={mobileNavRef}
+            aria-label="Mobile navigation bar"
+            className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-card)]/95 px-2 py-1.5 shadow-lg backdrop-blur-md lg:hidden max-w-[calc(100vw-16px)] overflow-x-auto"
+          >
+            {WORKSPACE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                aria-label={label}
+                className={({ isActive }) =>
+                  [
+                    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-200',
+                    isActive
+                      ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)]'
+                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text)]',
+                  ].join(' ')
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </NavLink>
+            ))}
+          </nav>
+        )}
       </div>
+
+      {/* Floating Career Coach widget button & panel on every app page */}
+      <CareerCoachWidget />
     </div>
   );
 }

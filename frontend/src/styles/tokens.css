@@ -1,119 +1,192 @@
-/* DraftIQ Monochrome Design Tokens (macOS-inspired, zero accent colors) */
+/* DraftIQ Design System Tokens — docs/SPEC.md §3 (Strictly Monochrome) */
 
 :root {
   color-scheme: light;
 
-  /* Core tokens (exact spec) */
-  --color-bg: #ffffff;
-  --color-surface: #f5f5f7;
+  /* Canvas & floating shell (exact spec) */
+  --color-canvas-top: #d9dadd;
+  --color-canvas-bottom: #b8c1ce;
+  --color-shell: #e5e6ea;
+  --color-shell-border: #ffffff;
+
+  /* Surfaces & cards */
+  --color-bg: #e5e6ea;
+  --color-surface: #f4f5f7;
   --color-surface-elevated: #ffffff;
-  --color-text: #0a0a0a;
-  --color-border: #e5e5e5;
+  --color-card: #ffffff;
+  --color-card-border: #efeff1;
+  --color-tag-bg: #f1f2f4;
+  --color-tag-text: #3a3a3c;
 
-  /* Neutral gray scale — all achromatic, WCAG AA verified */
-  --color-text-muted: #525252;
-  --color-border-muted: #b3b3b3;
-  --color-border-strong: #0a0a0a;
-  --color-hover: #ebebee;
-  --color-active: #dedee3;
+  /* Single highlighted card per view (inverts in dark theme) */
+  --color-highlight-bg: #1c1c1e;
+  --color-highlight-text: #ffffff;
+  --color-highlight-muted: #c7c7cc;
+  --color-highlight-border: #1c1c1e;
+  --color-highlight-pill-bg: #ffffff;
+  --color-highlight-pill-text: #1c1c1e;
+  --color-highlight-pill-hover: #f2f2f5;
 
-  /* Inverse surfaces (primary buttons, active nav, tooltips) */
-  --color-inverse-bg: #0a0a0a;
+  /* Text & borders (WCAG AA verified on #FFFFFF, #F4F5F7, #E5E6EA) */
+  --color-text: #141416;
+  --color-text-muted: #52525b;
+  --color-border: #e2e3e7;
+  --color-border-muted: #b4b6be;
+  --color-border-strong: #1c1c1e;
+  --color-divider: #c9cbd2;
+  --color-hover: #eceef2;
+  --color-active: #dfe1e7;
+
+  /* Inverse controls (primary pill buttons, active nav, tooltips) */
+  --color-inverse-bg: #1c1c1e;
   --color-inverse-text: #ffffff;
-  --color-inverse-hover: #242424;
-  --color-inverse-active: #3b3b3b;
+  --color-inverse-hover: #2c2c2e;
+  --color-inverse-active: #3a3a3c;
+
+  /* Inputs */
+  --color-input-bg: #f4f5f7;
+  --color-input-border: #dcdde2;
 
   /* Disabled controls */
-  --color-disabled-bg: #ebebee;
-  --color-disabled-text: #666666;
-  --color-disabled-border: #d4d4d8;
+  --color-disabled-bg: #eceef2;
+  --color-disabled-text: #636369;
+  --color-disabled-border: #d4d5da;
 
   /* macOS-style switch tokens */
   --color-toggle-off: #cfcfd4;
-  --color-toggle-on: #0a0a0a;
+  --color-toggle-on: #1c1c1e;
   --color-toggle-knob-off: #ffffff;
   --color-toggle-knob-on: #ffffff;
 
+  /* Slider tokens */
+  --color-slider-track: #d4d5da;
+  --color-slider-fill: #1c1c1e;
+  --color-slider-thumb: #1c1c1e;
+  --color-slider-thumb-ring: #ffffff;
+
   /* Chart monochrome scale */
-  --chart-stroke-primary: #0a0a0a;
-  --chart-stroke-secondary: #525252;
-  --chart-grid: #e5e5e5;
-  --chart-track: #e5e5e5;
+  --chart-stroke-primary: #1c1c1e;
+  --chart-stroke-secondary: #52525b;
+  --chart-grid: #e2e3e7;
+  --chart-track: #e5e6ea;
 
-  /* Focus, backdrop & shadows */
-  --color-focus: #0a0a0a;
-  --color-backdrop: rgba(10, 10, 10, 0.42);
+  /* Focus, backdrop & soft elevation shadows */
+  --color-focus: #1c1c1e;
+  --color-backdrop: rgba(20, 20, 22, 0.44);
+  --shadow-shell: 0 32px 80px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-card-hover: 0 10px 26px rgba(0, 0, 0, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.14);
-  --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.24);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.16);
+  --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.25);
 
-  /* Geometry & type */
-  --radius-card: 16px;
-  --radius-input: 12px;
+  /* Geometry & typography */
+  --shell-max-width: 1216px;
+  --radius-shell: 28px;
+  --radius-card: 20px;
+  --radius-input: 6px;
   --radius-pill: 9999px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+  --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --border-width: 1px;
-  --transition-fast: 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --transition-modal: 180ms ease-out;
+  --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-modal: 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core tokens (exact spec) */
-  --color-bg: #000000;
-  --color-surface: #111111;
-  --color-surface-elevated: #171717;
-  --color-text: #f5f5f5;
-  --color-border: #2a2a2a;
+  /* Canvas & floating shell (exact spec) */
+  --color-canvas-top: #000000;
+  --color-canvas-bottom: #000000;
+  --color-shell: #0e0e10;
+  --color-shell-border: #242428;
 
-  /* Neutral gray scale — all achromatic, WCAG AA verified */
-  --color-text-muted: #a3a3a3;
-  --color-border-muted: #525252;
-  --color-border-strong: #f5f5f5;
-  --color-hover: #1d1d1d;
-  --color-active: #272727;
+  /* Surfaces & cards */
+  --color-bg: #0e0e10;
+  --color-surface: #151518;
+  --color-surface-elevated: #232326;
+  --color-card: #1c1c1e;
+  --color-card-border: #2c2c30;
+  --color-tag-bg: #2a2a2e;
+  --color-tag-text: #e5e5ea;
 
-  /* Inverse surfaces */
-  --color-inverse-bg: #f5f5f5;
-  --color-inverse-text: #0a0a0a;
-  --color-inverse-hover: #e0e0e0;
-  --color-inverse-active: #cccccc;
+  /* Highlighted card inverts to white in dark theme */
+  --color-highlight-bg: #ffffff;
+  --color-highlight-text: #141416;
+  --color-highlight-muted: #52525b;
+  --color-highlight-border: #ffffff;
+  --color-highlight-pill-bg: #1c1c1e;
+  --color-highlight-pill-text: #ffffff;
+  --color-highlight-pill-hover: #2c2c2e;
+
+  /* Text & borders (WCAG AA verified on #0E0E10 and #1C1C1E) */
+  --color-text: #f5f5f7;
+  --color-text-muted: #a8a8ae;
+  --color-border: #2c2c30;
+  --color-border-muted: #525258;
+  --color-border-strong: #f5f5f7;
+  --color-divider: #2c2c30;
+  --color-hover: #26262a;
+  --color-active: #303036;
+
+  /* Inverse controls */
+  --color-inverse-bg: #f5f5f7;
+  --color-inverse-text: #141416;
+  --color-inverse-hover: #e2e2e7;
+  --color-inverse-active: #ceced4;
+
+  /* Inputs */
+  --color-input-bg: #121214;
+  --color-input-border: #323236;
 
   /* Disabled controls */
-  --color-disabled-bg: #1a1a1a;
-  --color-disabled-text: #8c8c8c;
-  --color-disabled-border: #2f2f2f;
+  --color-disabled-bg: #1e1e21;
+  --color-disabled-text: #8c8c94;
+  --color-disabled-border: #323236;
 
-  /* macOS-style switch tokens (On = white track with black knob in dark theme) */
-  --color-toggle-off: #3a3a3c;
-  --color-toggle-on: #ffffff;
-  --color-toggle-knob-off: #f5f5f5;
-  --color-toggle-knob-on: #000000;
+  /* macOS-style switch tokens */
+  --color-toggle-off: #3a3a3e;
+  --color-toggle-on: #f5f5f7;
+  --color-toggle-knob-off: #f5f5f7;
+  --color-toggle-knob-on: #141416;
+
+  /* Slider tokens */
+  --color-slider-track: #34343a;
+  --color-slider-fill: #f5f5f7;
+  --color-slider-thumb: #f5f5f7;
+  --color-slider-thumb-ring: #1c1c1e;
 
   /* Chart monochrome scale */
-  --chart-stroke-primary: #f5f5f5;
-  --chart-stroke-secondary: #a3a3a3;
-  --chart-grid: #2a2a2a;
-  --chart-track: #262626;
+  --chart-stroke-primary: #f5f5f7;
+  --chart-stroke-secondary: #a8a8ae;
+  --chart-grid: #2c2c30;
+  --chart-track: #2c2c30;
 
-  /* Focus, backdrop & shadows */
-  --color-focus: #f5f5f5;
+  /* Focus, backdrop & soft shadows */
+  --color-focus: #f5f5f7;
   --color-backdrop: rgba(0, 0, 0, 0.72);
+  --shadow-shell: 0 32px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 12px 30px rgba(0, 0, 0, 0.55);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.75);
-  --shadow-knob: 0 1px 4px rgba(0, 0, 0, 0.5);
+  --shadow-knob: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 [data-high-contrast="true"] {
   --border-width: 1.5px;
-  --color-border: #737373;
-  --color-text-muted: #262626;
+  --color-border: #6e7078;
+  --color-card-border: #6e7078;
+  --color-text-muted: #2c2c2e;
+  --color-divider: #6e7078;
 }
 
 [data-theme="dark"][data-high-contrast="true"] {
-  --color-border: #8c8c8c;
-  --color-text-muted: #d4d4d4;
+  --color-border: #8c8c94;
+  --color-card-border: #8c8c94;
+  --color-text-muted: #d4d4d8;
+  --color-divider: #8c8c94;
 }

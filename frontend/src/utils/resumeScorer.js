@@ -1,4 +1,4 @@
-import { SCORING_CATEGORIES } from '../data/sampleAnalysis';
+import { SCORING_CATEGORIES } from '../data/scoringRubric';
 
 const SECTION_PATTERNS = {
   summary: /^(professional\s+summary|executive\s+summary|career\s+summary|summary|profile|objective|about(\s+me)?)$/i,
