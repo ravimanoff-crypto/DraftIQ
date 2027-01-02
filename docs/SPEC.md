@@ -59,9 +59,9 @@ Use it as a style reference. Do not copy its brand name, logo, photo or companie
 **Type and color**
 - Instrument Sans with system fallback; monospace for scores and salaries.
 - Sizes: 12-13px UI, 18px card titles, 40px greeting.
-- Black, white and grays only (no purple or green). Status uses icons and words.
-- Dark theme: page #000, shell #0E0E10, cards #1C1C1E, text #F5F5F7, and the
-  highlighted card becomes white.
+- 7-shade sky-blue palette + `#FFFFFF` only (`#04202E`, `#0A3C55`, `#0F5E83`, `#1786B4`, `#4FB3DA`, `#98D5EE`, `#E1F2FA`, `#FFFFFF`), rendered as tinted frosted glass (`docs/DESIGN.md`) with exact solid fallbacks. Status uses icons and words. Never use white text on `#4FB3DA` or `#98D5EE`.
+- Light theme: page `#E1F2FA` (gradient to `#98D5EE`), cards/modals/inputs `#FFFFFF`, text `#04202E`, nav `#0A3C55` with `#E1F2FA` text, footer `#04202E` with `#E1F2FA` text, primary button `#0F5E83` with white text (hover `#0A3C55`), links `#0F5E83`, icons/input borders/focus `#1786B4`, badges/progress bars `#4FB3DA` with `#04202E` text, chips/dividers `#98D5EE` with `#04202E` text, highlighted card `#0A3C55` smoked glass with `#E1F2FA` text and `#4FB3DA`/`#04202E` pill.
+- Dark theme: page `#04202E`, cards `#0A3C55`, dividers/hover `#0F5E83`, text `#E1F2FA`, secondary `#98D5EE`, primary button `#4FB3DA` with `#04202E` text (hover `#98D5EE`), links/input borders/focus/primary chart series `#4FB3DA`, decorative accents `#1786B4`, highlighted card `#4FB3DA` frosted glass with `#04202E` text.
 
 **Motion and states**
 - 150-250ms ease, card lift on hover, button press scale, score ring animation,

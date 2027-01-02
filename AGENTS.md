@@ -40,13 +40,14 @@ This file aligns with `docs/SPEC.md`, which replaces all earlier plans (includin
 - Show `"Not measured yet"` until real measurements exist. Any sample/preview mode must be opt-in and clearly labeled **"Sample"**.
 - No dead buttons. If something cannot work without a backend, leave it out.
 
-## Design System (`docs/SPEC.md` §3)
-- **Strict monochrome only:** black, white, and neutral grays — zero accent colors (no purple, green, blue, etc.). Status uses icons + text + border weight/style.
-- **Light theme:** page gradient `#D9DADD → #B8C1CE`, floating shell `#E5E6EA` (`max-width: 1216px`, `32px` margin, `28px` radius, `1px solid #FFFFFF`, `28px` padding, soft shadow), cards `#FFFFFF` (`20px` radius, `1px solid #EFEFF1`, `20px` padding), exactly **one** highlighted card per view in `#1C1C1E` with white text and white pill.
-- **Dark theme:** page `#000000`, shell `#0E0E10`, cards `#1C1C1E`, text `#F5F5F7`, highlighted card inverts to white.
-- **Controls:** pill buttons, `40px` `#F4F5F7` inputs (`6px` radius), macOS-style sliding switches (`role="switch"`), monochrome sliders (black track, round thumbs).
+## Design System (`docs/SPEC.md` §3 & `docs/DESIGN.md`)
+- **Sky-blue frosted glass palette (strict 7 sky shades + `#FFFFFF` only):** `sky-950 #04202E`, `sky-900 #0A3C55`, `sky-700 #0F5E83`, `sky-600 #1786B4`, `sky-400 #4FB3DA`, `sky-200 #98D5EE`, `sky-50 #E1F2FA`, and `#FFFFFF`. All translucent `rgba()` glass fills, shapes, and shadows derive strictly from those 8 colors (no neutral grays, red, green, or purple). Status continues to use icons + text + border weight/style.
+- **Light theme:** page gradient `#E1F2FA → #98D5EE` with frosted glass shells/cards tinted from `#FFFFFF` (solid fallback `#E1F2FA` shell, `#FFFFFF` cards/modals/inputs), headings/body `#04202E`, muted `#0A3C55`, nav bar `#0A3C55` with `#E1F2FA` text (`#4FB3DA`/`#04202E` active pill), footer `#04202E` with `#E1F2FA` text, primary button `#0F5E83` with `#FFFFFF` text (hover `#0A3C55`), links `#0F5E83`, icons/input borders/focus `#1786B4` (UI/borders only, never normal text), badges/progress bars `#4FB3DA` with `#04202E` text, chips/dividers `#98D5EE` with `#04202E` text, and exactly **one** highlighted card per view in `#0A3C55` smoked glass with `#E1F2FA` text and `#4FB3DA`/`#04202E` pill.
+- **Dark theme:** page `#04202E`, cards/shell/nav frosted `#0A3C55`, dividers/hover `#0F5E83`, text `#E1F2FA`, secondary `#98D5EE`, primary button `#4FB3DA` with `#04202E` text (hover `#98D5EE`), links/input borders/focus/primary chart series `#4FB3DA` (`#1786B4` decorative accents on `#04202E` surfaces), highlighted card inverts to `#4FB3DA` frosted glass with `#04202E` text and `#04202E`/`#E1F2FA` pill. Never place `#FFFFFF` text on `#4FB3DA` or `#98D5EE`.
+- **Solid fallbacks & print:** exact solid palette hexes apply on `@supports not (backdrop-filter: blur(1px))`, `prefers-reduced-transparency: reduce`, and `[data-reduce-transparency="true"]`. Printed/exported resumes remain plain black on white.
+- **Controls:** pill buttons, `40px` frosted inputs (`10px` radius, `#1786B4` light / `#4FB3DA` dark border), macOS-style sliding switches (`role="switch"`), sky-toned sliders (round thumbs).
 - **Typography:** Instrument Sans with system fallback; monospace for scores and salaries. Sizes: `12–13px` UI, `18px` card titles, `40px` light-weight greeting.
-- **Motion & Accessibility:** `150–250ms` ease, subtle hover lift & press scale, score ring animation, skeleton loaders, designed empty/error states. Respect `prefers-reduced-motion` and Settings toggle. WCAG AA contrast, full keyboard navigation.
+- **Motion & Accessibility:** `150–250ms` ease, subtle hover lift & press scale, score ring animation, skeleton loaders, designed empty/error states. Respect `prefers-reduced-motion` and Settings toggle. WCAG AA contrast (`≥ 4.5:1` text, `≥ 3:1` UI/icons/borders/focus), full keyboard navigation.
 - **Responsive:** `<1024px`: rail becomes bottom bar, filters open in drawer, 2-col grid. `<640px`: 1-col grid, no outer margin (down to `360px`).
 
 ## Workflow & Quality Rules

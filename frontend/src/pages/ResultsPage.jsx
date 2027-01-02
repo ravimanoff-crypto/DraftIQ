@@ -169,7 +169,7 @@ export function ResultsPage() {
         {!activeAnalysis ? (
           <Card highlighted padding="lg">
             <div className="mx-auto flex max-w-lg flex-col items-center gap-4 text-center">
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-current/25 bg-[var(--color-highlight-pill-bg)]/15 text-[var(--color-highlight-text)]">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[var(--color-highlight-badge-border)] bg-[var(--color-highlight-badge-bg)] text-[var(--color-highlight-text)]">
                 <FileSearch className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="space-y-1.5">
@@ -281,7 +281,7 @@ export function ResultsPage() {
                 <ScoreRing
                   score={activeAnalysis.score}
                   size={148}
-                  strokeWidth={12}
+                  strokeWidth={8}
                   label="Resume quality score"
                   sublabel="Estimate out of 100"
                   className="shrink-0"
@@ -341,7 +341,7 @@ export function ResultsPage() {
                     }
                     className="lg:col-span-3"
                   >
-                    <p className="text-sm leading-relaxed text-[var(--color-text)]">
+                    <p className="glass-reading p-4 text-sm leading-relaxed text-[var(--color-text)]">
                       {activeAnalysis.ai.summary}
                     </p>
                   </Card>

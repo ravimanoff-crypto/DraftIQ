@@ -28,7 +28,7 @@ export function CareerCoachWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={prefersReduced ? undefined : { opacity: 0, y: 10, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="flex w-[calc(100vw-32px)] max-w-[400px] flex-col overflow-hidden rounded-[22px] border border-[var(--color-border)] bg-[var(--color-card)] shadow-lg"
+            className="glass-overlay flex w-[calc(100vw-32px)] max-w-[400px] flex-col overflow-hidden"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-highlight-bg)] px-4 py-3 text-[var(--color-highlight-text)]">
               <div className="flex items-center gap-2 min-w-0">
@@ -74,14 +74,14 @@ export function CareerCoachWidget() {
         onClick={() => setWidgetOpen((prev) => !prev)}
         aria-expanded={widgetOpen}
         aria-label={widgetOpen ? 'Close Career Coach' : 'Open Career Coach'}
-        className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full bg-[var(--color-inverse-bg)] text-[13px] font-medium text-[var(--color-inverse-text)] shadow-lg cursor-pointer transition-transform duration-200 hover:scale-[1.03] active:scale-[0.97] sm:h-12 sm:w-auto sm:px-4"
+        title={widgetOpen ? 'Close Career Coach' : 'Career Coach'}
+        className="glass-orb inline-flex h-12 w-12 items-center justify-center rounded-full cursor-pointer"
       >
         {widgetOpen ? (
-          <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <X className="h-5 w-5 shrink-0" aria-hidden="true" />
         ) : (
-          <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <MessageSquare className="h-5 w-5 shrink-0" aria-hidden="true" />
         )}
-        <span className="hidden sm:inline">Career Coach</span>
       </button>
     </div>
   );

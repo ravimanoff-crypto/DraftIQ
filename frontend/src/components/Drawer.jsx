@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 /**
@@ -52,7 +53,7 @@ export function Drawer({ open, onClose, title = 'Filters', description, children
 
   if (!open) return null;
 
-  return (
+  const drawerNode = (
     <div
       className="fixed inset-0 z-50 flex"
       style={{ backgroundColor: 'var(--color-backdrop)' }}
@@ -67,7 +68,7 @@ export function Drawer({ open, onClose, title = 'Filters', description, children
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
-        className="ui-drawer-enter flex h-full w-80 max-w-[88vw] flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] shadow-lg"
+        className="glass-overlay ui-drawer-enter flex h-full w-80 max-w-[88vw] flex-col rounded-l-none border-l-0"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--color-border)] px-5 py-4">
           <div className="min-w-0">
@@ -94,4 +95,6 @@ export function Drawer({ open, onClose, title = 'Filters', description, children
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(drawerNode, document.body) : drawerNode;
 }

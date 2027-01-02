@@ -225,7 +225,7 @@ export function CoverLetterPage() {
               {!hasApiKey && (
                 <p className="text-[12px] text-[var(--color-text-muted)]">
                   No API key set —{' '}
-                  <Link to="/settings" className="underline underline-offset-4 text-[var(--color-text)] font-medium">
+                  <Link to="/settings" className="underline underline-offset-4 text-[var(--color-link)] font-medium">
                     add your key in Settings
                   </Link>{' '}
                   for AI drafting, or write manually on the right.

@@ -204,7 +204,7 @@ export function TrackerPage() {
                                 href={app.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-0.5 text-[var(--color-text)] underline underline-offset-2"
+                                className="inline-flex items-center gap-0.5 text-[var(--color-link)] underline underline-offset-2"
                               >
                                 Link
                                 <ExternalLink className="h-3 w-3" aria-hidden="true" />

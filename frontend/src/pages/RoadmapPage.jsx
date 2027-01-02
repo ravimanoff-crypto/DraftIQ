@@ -97,7 +97,7 @@ export function RoadmapPage() {
           <Card highlighted padding="md" className="lg:col-span-2 flex flex-col justify-between gap-4">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-current/25">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-[var(--color-highlight-badge-border)]">
                   <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {roadmapItems.length > 0 ? 'Derived from Job Match' : 'Not measured yet'}

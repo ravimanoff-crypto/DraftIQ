@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 
 const ToastContext = createContext(null);
@@ -35,10 +36,9 @@ export function Toast({ id, variant = 'info', title, message, onDismiss }) {
       role={variant === 'error' ? 'alert' : 'status'}
       aria-live={variant === 'error' ? 'assertive' : 'polite'}
       className={[
-        'ui-toast-enter flex w-full max-w-sm items-start gap-3 rounded-[16px] bg-[var(--color-surface-elevated)] p-4 text-[var(--color-text)]',
+        'glass-overlay ui-toast-enter flex w-full max-w-sm items-start gap-3 p-4 text-[var(--color-text)]',
         cfg.border,
       ].join(' ')}
-      style={{ boxShadow: 'var(--shadow-md)' }}
     >
       <Icon className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
       <div className="min-w-0 flex-1">
@@ -86,19 +86,23 @@ export function ToastProvider({ children }) {
 
   const value = useMemo(() => ({ showToast, dismissToast }), [showToast, dismissToast]);
 
+  const toastRegion = (
+    <div
+      aria-label="Notifications"
+      className="no-print pointer-events-none fixed bottom-4 right-4 left-4 sm:left-auto z-[60] flex flex-col items-end gap-2"
+    >
+      {toasts.map((item) => (
+        <div key={item.id} className="pointer-events-auto w-full sm:w-auto">
+          <Toast {...item} onDismiss={dismissToast} />
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div
-        aria-label="Notifications"
-        className="pointer-events-none fixed bottom-4 right-4 left-4 sm:left-auto z-[60] flex flex-col items-end gap-2"
-      >
-        {toasts.map((item) => (
-          <div key={item.id} className="pointer-events-auto w-full sm:w-auto">
-            <Toast {...item} onDismiss={dismissToast} />
-          </div>
-        ))}
-      </div>
+      {typeof document !== 'undefined' ? createPortal(toastRegion, document.body) : toastRegion}
     </ToastContext.Provider>
   );
 }

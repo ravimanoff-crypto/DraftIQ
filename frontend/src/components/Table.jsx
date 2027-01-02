@@ -56,7 +56,7 @@ export function Table({
   return (
     <div
       className={[
-        'w-full overflow-x-auto rounded-[16px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)]',
+        'glass-reading w-full overflow-x-auto rounded-[16px]',
         className,
       ].join(' ')}
     >

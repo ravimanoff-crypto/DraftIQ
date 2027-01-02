@@ -1,9 +1,189 @@
 # Development Progress
 
-Last updated: `2026-12-31`
-Current status: **Phases 1–10 complete (local QA, mobile, accessibility, code-splitting, and `dist/` no-key-in-build checks passed). Deployment to Vercel & live site test remain open pending user login/push.**
+Last updated: `2027-01-02`
+Current status: **Original Monochrome B&W Theme + Retro Orange/Amber/Red Buttons & Rings complete (on top of Glass UI architecture, portal overlays, `/styleguide`, and `Reduce transparency` toggle). Verified `11/11` files / `75/75` tests, `vite build` `705ms`, live Chrome QA, and secret scan.**
 
-> Earlier full-stack phases (FastAPI, PostgreSQL, JWT, job matching) are preserved intact on branch `backup-with-backend` (commit `c94ab97`). The prior frontend-only pivot (Phases A–E) is committed on `main` (`2e930e7`).
+> Earlier full-stack phases are preserved on `backup-with-backend` (`c94ab97`). Completed Phases 1–10 workspace is on `main` (`031643a`).
+
+---
+
+## Theme Update — Original Monochrome B&W + Retro Orange/Amber/Red Accents
+
+### What Changed
+- **Restored original `031643a` monochrome B&W theme colors** in `frontend/src/styles/tokens.css` & `index.css` (without altering layout, spacing, fonts, radii, content, routing, or logic):
+  - Light: `#D9DADD → #B8C1CE` canvas, `#E5E6EA` shell, `#FFFFFF` cards/modals, `#F4F5F7` inputs, `#F1F2F4` chips/badges, `#141416` text, `#52525B` muted, `#1C1C1E` highlighted card.
+  - Dark: `#000000` canvas, `#0E0E10` shell, `#1C1C1E` cards/modals, `#121214` inputs, `#2A2A2E` chips/badges, `#F5F5F7` text, `#A8A8AE` muted, `#FFFFFF` highlighted card.
+  - Preserved neutral monochrome non-button controls (logo, avatar, badges, toggles, `Dropzone` icon circle, `01/02/03` circles) and neutral SVG `select` chevrons (`%233f3f46` / `%23c2c2c9`).
+- **Retro solid buttons & rings:**
+  - Primary buttons, active nav/rail pills, highlight CTA pill, slider, and `ScoreRing`/progress bars: Retro Orange `#E85D2A` (`#141416` text `5.28:1` AA) → hover Burnt Orange `#C84B18` (`#FFFFFF` `4.69:1` AA) → pressed Deep Rust `#A63414` (`#FFFFFF` `6.72:1` AA).
+  - Secondary & icon buttons (`--btn-secondary-*`): Retro Amber `#E8A838` (`#141416` text `8.84:1` AAA) → hover Warm Gold `#F0B642` (`10.05:1` AAA) → pressed Mustard `#D99B26` (`7.59:1` AAA).
+- **Retro Signal Red (`#C9332B`, hover `#9E221D`, `#FFFFFF` text `5.26:1` / `7.78:1` AA/AAA) in 2 purposeful spots:**
+  1. Corner CTA: floating `Career Coach` orb (every app page) and Landing header `Open app →` button (`LandingPage.jsx`).
+  2. Error & validation states: `StatusBadge` (`error`), `ErrorState` alert border, and `.ui-input-error` border.
+- **UI polish carried forward:** Floating rounded `<footer>` (`px-6 py-5 rounded-[20px]`), highlighted-card badge tokens (`--color-highlight-badge-*`), updated `StyleguidePage.jsx`, and `Button.jsx` hover text pairing.
+- **Note:** `AGENTS.md`, `docs/SPEC.md`, and `docs/DESIGN.md` reflect earlier color-system iterations; code in `tokens.css` & `index.css` is the source of truth.
+
+### Verification (Actual Output)
+- `npm.cmd --prefix frontend run build` (`vite build`, v8.4.6): **Succeeded in `705ms`**, 0 warnings.
+- `npm.cmd --prefix frontend test` (`vitest run`, v5.1.2): **11/11 files, 75/75 tests passed** (`8.76s`).
+- Chrome CDP live QA (`1440px` & `390px`, light & dark): `{"ok":true,"overflows":[],"errs":[]}`.
+
+---
+
+## Glass UI Step 5 — Final QA (Contrast, 16-View Sweep, Scroll & Print)
+
+### Verification (Actual Output)
+- **Programmatic WCAG 2.1 AA contrast audit (13 worst-case composited glass pairs, min `4.5:1`):** **13/13 PASS (`5.09:1` – `11.71:1`)**
+  - Light Shell `20%` over darkest shape: primary `8.0:1`, muted `5.71:1`
+  - Light Card `32%` over darkest shape: primary `10.88:1`, muted `7.77:1`
+  - Light Reading `85%`: muted `11.71:1`
+  - Light Smoked Highlight `68%` over white: primary `6.46:1`, muted `5.09:1`
+  - Dark Shell `28%` over brightest shape: primary `10.57:1`, muted `7.43:1`
+  - Dark Card `34%`: muted `8.48:1` | Dark Reading `85%`: muted `10.6:1`
+  - Dark Frosted Highlight `72%` over `#050506`: primary `8.82:1`, muted `6.3:1`
+- **16-view headless Chrome CDP sweep (`/`, `/styleguide`, `/dashboard`, `/resume`, `/analysis`, `/analysis?sample=1`, `/job-match`, `/editor`, `/cover-letter`, `/jobs`, `/tracker`, `/interview`, `/roadmap`, `/progress`, `/coach`, `/settings`):**
+  - `FAILURES=0`, `JS_EXCEPTIONS_AND_CONSOLE_ERRORS=0`.
+  - `1440px` L: all 16 views `overflow: false`, `hasH1: true`, `innerBlur: none` (zero blur stacking).
+  - `390px` D: all 16 views `overflow: false`, `bgAnim: none`, `shellBlur: blur(15px) saturate(1.4)` (halved blur + animation stopped on mobile).
+  - **`Settings -> Reduce transparency`:** verified flipping `.app-shell` to **`blur(0px) saturate(1.4)`**.
+  - **Scroll smoothness check (`/dashboard`):** `{"frames":9,"avgFrameMs":64.8,"maxFrameMs":83.2}` *(measured in `--disable-gpu` CPU software headless Chromium — expect hardware GPU compositing in real browsers to be smoother)*.
+- **Tests (`npm.cmd --prefix frontend test`, Vitest `5.1.2`):** **11/11 files, 75/75 tests passed** *(run in Step 4 after final code edit)*.
+- **Build (`npm.cmd --prefix frontend run build`, Vite `8.4.6`):** **Succeeded in `471ms`, 0 warnings** (`index` `106.22 kB` / `29.85 kB` gzip).
+- **Static & secret scans:** **`MONO_AND_A11Y_CLEAN`**, **`DIST_NO_KEY_CLEAN (scanned 32 text/JS/CSS files)`**.
+
+### Still Open (Honest Gaps)
+1. **Uncommitted Glass UI changes:** Steps 1–5 are live on disk and served at `http://127.0.0.1:4173/` but not yet committed/pushed on `main` (commit `031643a` holds pre-Glass Phases 1–10; `backup-with-backend` intact at `c94ab97`).
+2. **Real-hardware GPU scroll check:** Verify scroll smoothness in your own desktop/mobile browser tab (`--disable-gpu` headless CPU compositing cannot measure real GPU FPS).
+3. **Vercel deployment & live-site test:** Still pending (deploy via fresh chat with `vercel-plugin_vercel` MCP tools, Vercel dashboard from GitHub, or local `npx vercel`).
+4. **Optional minor polish:** `/analysis?sample=1` populated state currently has `0` `.ui-card-highlight` cards (empty state has `1`).
+
+---
+
+## Glass UI Step 4 — Remaining Screens, States & Settings Toggle
+
+### What Changed
+- **`SettingsPage.jsx`:**
+  - Added the **`Reduce transparency`** toggle (`id="settings-transparency-toggle"`) under **Appearance & Accessibility** (wired to `ThemeContext` `reduceTransparency` / `draftiq_reduce_transparency`, also included in key-free JSON exports).
+  - Updated Dark theme description copy to match Glass UI tokens (`Dark smoked glass` / `Light frosted glass`).
+- **85% High-opacity reading panels (`.glass-reading`) across long-text & data surfaces:**
+  - `CareerCoachPanel.jsx` (assistant bubbles, streaming bubble, no-key setup guide; also cleaned stale `"No job yet (Ph. 7)"` → `"No job saved yet"`).
+  - `ResumeUploadPage.jsx` (extracted text `<pre>` preview).
+  - `ResultsPage.jsx` (AI summary block + thinner `8px` `ScoreRing`).
+  - `TipCard.jsx` (example rewrite panel).
+  - `ScoreBreakdownCard.jsx` (expanded evidence list).
+  - `ResumeEditorPage.jsx` (suggestion diff box + `ats-print-sheet` preview).
+  - `Table.jsx` (dense tabular rows).
+- **Shared state & chart polish:**
+  - `EmptyState.jsx` (translucent dashed glass shell + glass icon circle).
+  - `ProgressPage.jsx` (monochrome glass Recharts tooltip style via shared CSS tokens).
+  - `StyleguidePage.jsx` (synced contrast readout strings to `#2E2E35` / `#CFCFD6` / `85%`).
+
+### Verification (Actual Output)
+- `npm.cmd --prefix frontend test` (Vitest `5.1.2`): **11/11 files, 75/75 tests passed**.
+- `npm.cmd --prefix frontend run build` (Vite `8.4.6`): **Succeeded in `471ms`, 0 warnings** (`index` `106.22 kB`, `SettingsPage` `15.02 kB`, `ResumeEditorPage` `12.25 kB`, `ResumeUploadPage` `12.48 kB`).
+- Static scan: **`MONO_AND_A11Y_CLEAN`**.
+- **Headless Chrome CDP check (`http://127.0.0.1:4173`):**
+  - Verified `/settings`, `/analysis?sample=1`, `/editor`, `/coach`, `/tracker` across `1440px` L/D and `390px` D: `overflow: false`, `innerBlur: none` (zero blur stacking!), `SETTINGS_REDUCE_TRANSPARENCY_TOGGLE=true`.
+  - **`PRINT_CHECK` (`@media print` on `/editor`):** `{"bgDisplay":"none","sheetBg":"rgb(255, 255, 255)","sheetBlur":"none"}` — plain white with zero glass effects.
+  - `JS_EXCEPTIONS_AND_CONSOLE_ERRORS=0`.
+
+### Still Open (Final Step)
+1. **Step 5 (Final Glass UI QA):** Full 15-route sweep (`/` + `/styleguide` + 13 workspace routes) at `390px` & `1440px` in light & dark themes, programmatic WCAG AA contrast measurement over worst-case backdrop tones, scroll smoothness check, `/analysis?sample=1` highlight check (`highlightCount: 0` in populated sample view — optional polish), final tests + build + `dist/` secret scan.
+
+---
+
+## Glass UI Step 3 — Landing Page (`/`)
+
+### What Changed
+- **`frontend/src/pages/LandingPage.jsx`:**
+  - Moved the sticky floating pill navigation **outside** `.app-shell` as a Level 3 `.glass-overlay` (`40px` blur on desktop / `20px` mobile) — zero blur stacking with `.app-shell`.
+  - Upgraded the Hero Sample preview card to `<Card interactive>` with crisp `8px` `ScoreRing` stroke and translucent monochrome inner bars.
+  - Replaced stale `"Planned · Phase 6–9"` bento cards and `"Future persistence"` FAQ text with **`Available now`** / **`All 12 sections live`** copy and working links (`/coach`, `/job-match`, `/editor`, `/cover-letter`, `/jobs`, `/tracker`, `/progress`, `/styleguide`).
+  - Added Framer Motion **sliding pill** (`layoutId="demo-filter-pill"`) on the `#demo` status filter group and thinner `8px` `ScoreRing`.
+  - Wrapped expanded FAQ answers in `.glass-reading` (`85%` opaque) for calm WCAG AA long-text readability.
+
+### Verification (Actual Output)
+- `npm.cmd --prefix frontend test` (Vitest `5.1.2`): **11/11 files, 75/75 tests passed** (`8.50s`).
+- `npm.cmd --prefix frontend run build` (Vite `8.4.6`): **Succeeded in `600ms`, 0 warnings** (`LandingPage` `25.80 kB` / `6.53 kB` gzip).
+- Static scan: **`MONO_AND_A11Y_CLEAN`**.
+- **Headless Chrome CDP check on `/` (`http://127.0.0.1:4173/`):**
+  - `1440px` L/D: `navPillOutsideShell: true`, `navBlur: blur(40px) saturate(1.4)`, `shellBlur: blur(30px) saturate(1.4)`, `innerCardBlur: none`, `faqReadingBg: rgba(255,255,255,0.85)` / `rgba(24,24,28,0.85)`, `highlightCount: 1`, `overflow: false`.
+  - `390px` L/D: halved blur (`navBlur: blur(20px)`, `shellBlur: blur(15px)`), `innerCardBlur: none`, `overflow: false`.
+  - `JS_EXCEPTIONS_AND_CONSOLE_ERRORS=0`.
+
+### Still Open (Next Steps)
+1. **Step 4:** Restyle all remaining workspace screens (`My Resume`, `Analysis`, `Job Match`, `Resume Editor`, `Cover Letter`, `Find Jobs`, `Tracker`, `Mock Interview`, `Roadmap`, `Progress`, `Career Coach`, `Settings`), empty/error/loading states, and add the **"Reduce transparency"** toggle to `SettingsPage`.
+2. **Step 5:** Full QA at `390px` and `1440px` in both themes, contrast & scroll check, tests & build.
+
+---
+
+## Glass UI Step 2 — Lower Opacity, App Shell & Dashboard
+
+### What Changed
+- **Lowered glass opacity & richer monochrome backdrop (`frontend/src/styles/tokens.css`):**
+  - Tuned per user feedback for more transparent glass while deepening muted text (`#2E2E35` L / `#CFCFD6` D) for WCAG AA readability over drifting shapes.
+  - **Level 1 Shell:** `20%` white (L) / `28%` `#121216` (D); **Level 2 Card:** `32%` (L) / `34%` (D); **Level 3 Overlay:** `56%` (L) / `58%` (D); **Inputs:** `58%`; **Reading surface:** `85%`; **Highlighted smoked glass:** `68%` (L) / `72%` (D).
+  - Synced matching opacity descriptions in `StyleguidePage.jsx`.
+- **`AppShell.jsx`:**
+  - Added Framer Motion **sliding active nav pill** (`layoutId="shell-nav-pill"`) across the 6 primary links and `More`.
+  - Moved **`More` dropdown menu** into **`createPortal(..., document.body)`** with Level 3 `.glass-overlay` (`40px` blur, outside shell).
+  - Moved **mobile bottom dock** outside `.app-shell` with Level 3 `.glass-overlay` styling.
+- **`CareerCoachWidget.jsx` & `Dropzone.jsx`:**
+  - Converted Career Coach trigger to a sleek **48×48 floating glass orb** (`.glass-orb`) opening a **Level 3 `.glass-overlay`** panel (`40px` blur, outside shell).
+  - Updated `Dropzone.jsx` upload icon badge to crisp translucent glass tokens.
+- **Test stability:** Extended `findByRole` timeout in `phase9.test.jsx` (`5000ms`) for lazy Recharts loading under parallel Vitest runs.
+
+### Verification (Actual Output)
+- `npm.cmd --prefix frontend test` (Vitest `5.1.2`): **11/11 files, 75/75 tests passed** (`9.04s`).
+- `npm.cmd --prefix frontend run build` (Vite `8.4.6`): **Succeeded in `644ms`, 0 warnings** (`index` `106.53 kB`, `DashboardPage` `22.45 kB`). *(Final copy-sync rebuild verified after updating 3 text lines in `StyleguidePage.jsx`.)*
+- Static scan: **`MONO_AND_A11Y_CLEAN`**.
+- **Headless Chrome CDP check on `/styleguide` & `/dashboard`:**
+  - `1440px` L/D: `shellBg: rgba(255,255,255,0.2)` / `rgba(18,18,22,0.28)`, `shellBlur: blur(30px) saturate(1.4)`, **`innerCardBlur: none`**, **`highlightBlur: none`** (zero blur stacking!), `orbSize: 48`, `overflow: false`, `highlightCount: 1`.
+  - `MORE_MENU_PORTAL`: `inBodyDirect: true`, `blur: blur(40px) saturate(1.4)`.
+  - `ORB_PANEL_BLUR`: `blur(40px) saturate(1.4)`.
+  - `390px` L/D: `shellBlur: blur(15px) saturate(1.4)`, `mobNavBlur: blur(20px) saturate(1.4)`, `overflow: false`.
+  - `JS_EXCEPTIONS_AND_CONSOLE_ERRORS=0`.
+
+### Still Open (Next Steps)
+1. **Step 3:** Restyle `LandingPage`.
+2. **Step 4:** Restyle remaining screens, empty/error/loading states, and add `"Reduce transparency"` toggle to `SettingsPage`.
+3. **Step 5:** Full QA at `390px` and `1440px` in both themes, contrast & scroll smoothness check, tests & build.
+
+---
+
+## Glass UI Step 1 — Tokens, Background & Base Components (`/styleguide`)
+
+### What Changed
+- Saved Glass UI specification verbatim to `docs/DESIGN.md`.
+- **`frontend/src/styles/tokens.css` & `frontend/src/styles/index.css`:**
+  - Defined single-source glass tokens for **Level 1 Shell** (`35%` L / `45%` D, `30px` blur, `28px` radius), **Level 2 Card** (`55%`, `20px` blur, `20px` radius), **Level 3 Overlay** (`75%`, `40px` blur, `24px` radius), `saturate(140%)`, `-webkit-` prefix, `1px` light edges, `inset 0 1px 0` top highlights, and `0 20px 60px` wide shadows.
+  - Added **90% opaque** reading surface (`--glass-reading-bg`), **smoked dark glass / light frosted** highlighted card tokens, mobile blur halving (`15px / 10px / 20px` under `768px`), solid fallbacks (`@supports not (backdrop-filter)`, `prefers-reduced-transparency`, `[data-reduce-transparency="true"]`), and plain black-on-white `@media print` resets.
+  - Prevented blur stacking via descendant rule dropping `backdrop-filter` on inner cards inside `.glass-shell` / `.app-shell` / `.glass-overlay`.
+- **`GlassBackground.jsx` & `ThemeContext.jsx`:**
+  - Added fixed full-screen monochrome gradient (`#E9EAEE → #B9C0CC` light, `#050506 → #141518` dark) with 4 slow-drifting shapes (`44s–60s`, stopped on `<768px` mobile & reduced motion) and 2.8% SVG grain overlay.
+  - Added persisted `reduceTransparency` preference (`draftiq_reduce_transparency`) with pre-paint bootstrap in `frontend/index.html`.
+- **Base components & portals (`frontend/src/components/`):**
+  - Restyled `Button.jsx` (glossy primary pill, glass secondary pill, fixed `:disabled` cascade), `MacToggle.jsx` (translucent track + glossy round knob), `Slider.jsx` (thin `3px` track), `ScoreRing.jsx` (thin `8px` stroke), `StatusBadge.jsx` (monochrome glass badges), `Skeleton.jsx` (glass shimmer sweep).
+  - Moved `Modal.jsx`, `Drawer.jsx`, and `Toast.jsx` into **`createPortal(..., document.body)`** using Level 3 `.glass-overlay`.
+- **`StyleguidePage.jsx` (`/styleguide`):** Mounted `<GlassBackground />` once in `App.jsx` and built `/styleguide` showcasing all 3 glass depths, nested zero-stacked-blur card, sliding pill nav (`layoutId`), live Theme / Reduce transparency / Reduce motion / High contrast toggles, highlighted smoked glass card, 90% reading surface, controls, badges, skeletons, portal Modal/Drawer/Toast triggers, and floating Career Coach glass orb preview.
+
+### Verification (Actual Output)
+- `npm.cmd --prefix frontend test` (Vitest `5.1.2`): **11/11 files, 75/75 tests passed**.
+- `npm.cmd --prefix frontend run build` (Vite `8.4.6`): **Succeeded in `637ms`, 0 warnings** (`StyleguidePage` `17.61 kB`, `index` `106.21 kB`).
+- Static monochrome & a11y scan: **`MONO_AND_A11Y_CLEAN`**.
+- **Headless Chrome CDP check on `/styleguide` (`http://127.0.0.1:4173`):**
+  - `1440px` L/D: `shellBlur: blur(30px) saturate(1.4)`, `cardBlur: blur(20px) saturate(1.4)`, `overlayBlur: blur(40px) saturate(1.4)`, `bgAnim: glass-drift-a`, `overflow: false`, `highlightCount: 1`.
+  - Portal Modal: `inBodyDirect: true`, `blur: blur(40px) saturate(1.4)`.
+  - Reduce transparency ON: `shellBlur`, `cardBlur`, `overlayBlur` all `blur(0px)`.
+  - `390px` L/D: halved blur (`15px / 10px / 20px`), `bgAnim: none`, `overflow: false`.
+  - `JS_EXCEPTIONS_AND_CONSOLE_ERRORS=0`.
+
+### Still Open (Next Steps)
+1. **Step 2:** Restyle `AppShell` and `Dashboard` (plus ensure zero blur stacking across sidebar/navbar/cards).
+2. **Step 3:** Restyle `LandingPage`.
+3. **Step 4:** Restyle remaining screens, modals, empty/error/loading states, and add `"Reduce transparency"` toggle to `SettingsPage`.
+4. **Step 5:** Full QA at `390px` and `1440px` in both themes, contrast & scroll check, tests & build.
+5. **Vercel deploy:** Still pending from prior phase.
 
 ---
 

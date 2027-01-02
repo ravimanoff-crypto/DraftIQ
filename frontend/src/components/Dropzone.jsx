@@ -57,7 +57,7 @@ export function Dropzone({
     >
       <div
         className={[
-          'inline-flex items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)]',
+          'inline-flex items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--glass-btn-glass-bg)] text-[var(--color-text)] shadow-sm',
           compact ? 'mb-2.5 h-9 w-9' : 'mb-4 h-12 w-12',
         ].join(' ')}
       >

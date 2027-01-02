@@ -387,7 +387,7 @@ export function FindJobsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`View original ${job.title} post on ${job.sourceName}`}
-                      className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--color-text)] underline underline-offset-4 hover:opacity-75"
+                      className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--color-link)] underline underline-offset-4 hover:opacity-75"
                     >
                       <span>Apply</span>
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -407,7 +407,7 @@ export function FindJobsPage() {
                 href={s.homeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-2 hover:text-[var(--color-text)]"
+                className="text-[var(--color-link)] underline underline-offset-2 hover:opacity-75"
               >
                 {s.name}
               </a>

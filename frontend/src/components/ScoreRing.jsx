@@ -8,7 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 export function ScoreRing({
   score = 0,
   size = 132,
-  strokeWidth = 11,
+  strokeWidth = 8,
   label = 'Resume quality score',
   sublabel,
   patterned = false,

@@ -5,6 +5,7 @@ const ThemeContext = createContext(null);
 const THEME_KEY = 'draftiq_theme';
 const MOTION_KEY = 'draftiq_reduced_motion';
 const CONTRAST_KEY = 'draftiq_high_contrast';
+const TRANSPARENCY_KEY = 'draftiq_reduce_transparency';
 
 function writeStorage(key, value) {
   try {
@@ -39,6 +40,9 @@ export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(readInitialTheme);
   const [reducedMotion, setReducedMotionState] = useState(() => readBoolean(MOTION_KEY));
   const [highContrast, setHighContrastState] = useState(() => readBoolean(CONTRAST_KEY));
+  const [reduceTransparency, setReduceTransparencyState] = useState(() =>
+    readBoolean(TRANSPARENCY_KEY)
+  );
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -59,6 +63,14 @@ export function ThemeProvider({ children }) {
       document.documentElement.removeAttribute('data-high-contrast');
     }
   }, [highContrast]);
+
+  useEffect(() => {
+    if (reduceTransparency) {
+      document.documentElement.setAttribute('data-reduce-transparency', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-reduce-transparency');
+    }
+  }, [reduceTransparency]);
 
   const setTheme = useCallback((next) => {
     setThemeState((prev) => {
@@ -88,14 +100,24 @@ export function ThemeProvider({ children }) {
     });
   }, []);
 
+  const setReduceTransparency = useCallback((next) => {
+    setReduceTransparencyState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next;
+      writeStorage(TRANSPARENCY_KEY, String(value));
+      return value;
+    });
+  }, []);
+
   const resetPreferences = useCallback(() => {
     setThemeState('light');
     setReducedMotionState(false);
     setHighContrastState(false);
+    setReduceTransparencyState(false);
     try {
       window.localStorage.removeItem(THEME_KEY);
       window.localStorage.removeItem(MOTION_KEY);
       window.localStorage.removeItem(CONTRAST_KEY);
+      window.localStorage.removeItem(TRANSPARENCY_KEY);
     } catch {
       // ignore storage errors
     }
@@ -111,9 +133,22 @@ export function ThemeProvider({ children }) {
       setReducedMotion,
       highContrast,
       setHighContrast,
+      reduceTransparency,
+      setReduceTransparency,
       resetPreferences,
     }),
-    [theme, reducedMotion, highContrast, setTheme, toggleTheme, setReducedMotion, setHighContrast, resetPreferences]
+    [
+      theme,
+      reducedMotion,
+      highContrast,
+      reduceTransparency,
+      setTheme,
+      toggleTheme,
+      setReducedMotion,
+      setHighContrast,
+      setReduceTransparency,
+      resetPreferences,
+    ]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

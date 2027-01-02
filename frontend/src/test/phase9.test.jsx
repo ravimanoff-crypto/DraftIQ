@@ -227,7 +227,9 @@ describe('Phase 9: Mock Interview, Skill Gap & Roadmap, and Progress pages', () 
 
     renderApp('/progress');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Progress' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Progress' }, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(document.querySelectorAll('.ui-card-highlight').length).toBe(1);
     expect(await screen.findByText('Showing 2 saved versions in chronological order.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Resume quality score history line chart' })).toBeInTheDocument();

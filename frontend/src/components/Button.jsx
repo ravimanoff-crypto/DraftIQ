@@ -1,21 +1,15 @@
 import { Loader2 } from 'lucide-react';
 
 const VARIANT_CLASSES = {
-  primary: [
-    'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] border border-transparent shadow-sm',
-    'hover:bg-[var(--color-inverse-hover)] active:bg-[var(--color-inverse-active)] active:scale-[0.98]',
-  ].join(' '),
-  secondary: [
-    'bg-[var(--color-card)] text-[var(--color-text)] border border-[var(--color-border)] shadow-sm',
-    'hover:bg-[var(--color-hover)] hover:border-[var(--color-border-muted)] active:bg-[var(--color-active)] active:scale-[0.98]',
-  ].join(' '),
+  primary: 'glass-btn-primary active:scale-[0.98]',
+  secondary: 'glass-btn-secondary active:scale-[0.98]',
   ghost: [
     'bg-transparent text-[var(--color-text)] border border-transparent',
     'hover:bg-[var(--color-hover)] active:bg-[var(--color-active)] active:scale-[0.98]',
   ].join(' '),
   highlight: [
-    'bg-[var(--color-highlight-pill-bg)] text-[var(--color-highlight-pill-text)] border border-transparent',
-    'hover:bg-[var(--color-highlight-pill-hover)] active:scale-[0.98]',
+    'bg-[var(--color-highlight-pill-bg)] text-[var(--color-highlight-pill-text)] border border-transparent shadow-sm',
+    'hover:bg-[var(--color-highlight-pill-hover)] hover:text-[var(--color-highlight-pill-hover-text)] active:scale-[0.98]',
   ].join(' '),
 };
 

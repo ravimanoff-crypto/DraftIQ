@@ -30,7 +30,10 @@ export function MacToggle({
     height: isSm ? 24 : 28,
     padding: 2,
     backgroundColor: checked ? 'var(--color-toggle-on)' : 'var(--color-toggle-off)',
-    border: '1px solid var(--color-border-muted)',
+    border: checked ? '1px solid var(--color-toggle-border-on)' : '1px solid var(--glass-border)',
+    boxShadow: checked
+      ? 'var(--shadow-toggle-on)'
+      : 'var(--shadow-toggle-off)',
     transition: 'background-color var(--transition-fast), border-color var(--transition-fast)',
   };
   const knobSize = isSm ? 18 : 22;
@@ -38,10 +41,10 @@ export function MacToggle({
   const knobStyle = {
     width: knobSize,
     height: knobSize,
-    backgroundColor: checked ? 'var(--color-toggle-knob-on)' : 'var(--color-toggle-knob-off)',
+    backgroundImage: checked ? 'var(--color-toggle-knob-on)' : 'var(--color-toggle-knob-off)',
     boxShadow: 'var(--shadow-knob)',
     transform: checked ? `translateX(${knobOffset}px)` : 'translateX(0px)',
-    transition: 'transform var(--transition-fast), background-color var(--transition-fast)',
+    transition: 'transform var(--transition-fast), background-image var(--transition-fast)',
   };
 
   return (

@@ -42,6 +42,8 @@ export function SettingsPage() {
     setReducedMotion,
     highContrast,
     setHighContrast,
+    reduceTransparency,
+    setReduceTransparency,
     resetPreferences,
   } = useTheme();
   const {
@@ -210,6 +212,7 @@ export function SettingsPage() {
           theme,
           reducedMotion,
           highContrast,
+          reduceTransparency,
           displayName: displayName || null,
           hasConsented,
         },
@@ -273,7 +276,7 @@ export function SettingsPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-current/25 bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-highlight-badge-border)] bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)]">
                   <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {hasApiKey
@@ -520,8 +523,19 @@ export function SettingsPage() {
                 checked={isDark}
                 showStateText
                 label="Dark theme"
-                description={`Currently using ${theme === 'dark' ? 'Dark (#0E0E10 / #1C1C1E)' : 'Light (#E5E6EA / #FFFFFF)'} monochrome tokens.`}
+                description={`Currently using ${theme === 'dark' ? 'Dark smoked glass' : 'Light frosted glass'} monochrome tokens.`}
                 onChange={handleThemeToggle}
+              />
+            </div>
+            <div className="py-3">
+              <MacToggle
+                id="settings-transparency-toggle"
+                className="w-full"
+                checked={reduceTransparency}
+                showStateText
+                label="Reduce transparency"
+                description="Replaces translucent glass blur with solid high-contrast surfaces."
+                onChange={setReduceTransparency}
               />
             </div>
             <div className="py-3">

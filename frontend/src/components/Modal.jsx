@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 export function Modal({
@@ -64,7 +65,7 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  const modalNode = (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       style={{ backgroundColor: 'var(--color-backdrop)' }}
@@ -82,10 +83,9 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={[
-          'ui-card-elevated ui-modal-enter relative w-full max-h-[90vh] flex flex-col overflow-hidden',
+          'glass-overlay ui-modal-enter relative w-full max-h-[90vh] flex flex-col overflow-hidden',
           maxWidth,
         ].join(' ')}
-        style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
           <div className="min-w-0">
@@ -102,7 +102,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-hover)] cursor-pointer"
+            className="ui-icon-btn h-8 w-8"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -118,4 +118,6 @@ export function Modal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalNode, document.body) : modalNode;
 }

@@ -55,7 +55,7 @@ function CategoryRow({ item }) {
         className="h-2 w-full overflow-hidden rounded-full bg-[var(--chart-track)] border border-[var(--color-border)]"
       >
         <div
-          className="h-full rounded-full bg-[var(--chart-stroke-primary)] transition-[width] duration-300"
+          className="h-full rounded-full bg-[var(--color-progress-fill)] transition-[width] duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -79,7 +79,7 @@ function CategoryRow({ item }) {
           {expanded && (
             <ul
               id={evidenceId}
-              className="mt-2 space-y-1.5 rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-4 py-3 text-xs text-[var(--color-text)] list-disc list-inside"
+              className="glass-reading mt-2 space-y-1.5 rounded-[12px] px-4 py-3 text-xs text-[var(--color-text)] list-disc list-inside"
             >
               {item.evidence.map((entry, idx) => (
                 <li key={idx} className="leading-relaxed break-words">

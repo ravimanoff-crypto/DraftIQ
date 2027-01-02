@@ -242,7 +242,7 @@ export function MockInterviewPage() {
           <Card highlighted padding="md" className="lg:col-span-2 flex flex-col justify-between gap-4">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-current/25">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-[var(--color-highlight-badge-border)]">
                   <Mic className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{interviewReadiness !== null ? 'Measured locally' : 'Not measured yet'}</span>
                 </span>
@@ -326,7 +326,7 @@ export function MockInterviewPage() {
               {!hasApiKey && (
                 <Link
                   to="/settings"
-                  className="self-center text-[12px] font-medium text-[var(--color-text)] underline underline-offset-4 hover:opacity-75"
+                  className="self-center text-[12px] font-medium text-[var(--color-link)] underline underline-offset-4 hover:opacity-75"
                 >
                   Add key in Settings
                 </Link>

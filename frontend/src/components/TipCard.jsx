@@ -88,7 +88,7 @@ export function TipCard({ tip }) {
       </div>
 
       {tip?.example_rewrite && (
-        <div className="rounded-[12px] border border-[var(--color-border)] bg-[var(--color-card)] px-3.5 py-3 space-y-2">
+        <div className="glass-reading rounded-[12px] px-3.5 py-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
               Example rewrite (replace bracketed placeholders)

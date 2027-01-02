@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Clock,
   ExternalLink,
   FileText,
   FlaskConical,
@@ -104,7 +103,7 @@ const FAQ_ITEMS = [
     id: 'faq-backend',
     question: 'Does DraftIQ have a server, database, or user accounts?',
     answer:
-      'No. DraftIQ is strictly frontend-only with no backend server, login, tracking scripts, or serverless functions. Future persistence (resume versions, tracker board, score history) uses your browser’s local IndexedDB storage.',
+      'No. DraftIQ is strictly frontend-only with no backend server, login, tracking scripts, or serverless functions. Local persistence (resume versions, job matches, cover letters, tracker board, interview history) runs inside your browser’s IndexedDB storage.',
   },
   {
     id: 'faq-limits',
@@ -143,17 +142,18 @@ export function LandingPage() {
       >
         Skip to main content
       </a>
-      <div className="app-shell pb-8 sm:pb-10 lg:pb-12 flex flex-col gap-12 sm:gap-16">
-        {/* 1. Floating Pill Navigation */}
-        <header className="sticky top-3 z-30">
-          <div className="flex items-center justify-between gap-3 rounded-full border border-[var(--color-card-border)] bg-[var(--color-card)]/90 px-2.5 py-2 shadow-sm backdrop-blur-md">
+
+      <div className="mx-auto flex w-full max-w-[1216px] flex-col gap-4 sm:gap-5">
+        {/* 1. Floating Level 3 Glass Pill Navigation (outside .app-shell — zero blur stacking) */}
+        <header className="sticky top-3 z-30 px-3 pt-3 sm:px-0 sm:pt-0">
+          <div className="glass-overlay flex items-center justify-between gap-3 rounded-full border-[var(--color-nav-border)] bg-[var(--color-nav-bg)] px-2.5 py-2">
             <Link
               to="/"
-              className="inline-flex shrink-0 items-center gap-2.5 rounded-full pl-1 pr-2 text-[var(--color-text)]"
+              className="inline-flex shrink-0 items-center gap-2.5 rounded-full pl-1 pr-2 text-[var(--color-nav-text)]"
             >
               <span
                 aria-hidden="true"
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] text-sm font-semibold"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-nav-active-bg)] text-[var(--color-nav-active-text)] text-sm font-semibold shadow-sm"
               >
                 {BRAND_INITIAL}
               </span>
@@ -165,7 +165,7 @@ export function LandingPage() {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[var(--color-text-muted)] transition-colors duration-200 hover:bg-[var(--color-hover)] hover:text-[var(--color-text)] whitespace-nowrap"
+                  className="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[var(--color-nav-muted)] transition-colors duration-200 hover:bg-[var(--color-nav-hover)] hover:text-[var(--color-nav-text)] whitespace-nowrap"
                 >
                   {item.label}
                 </a>
@@ -178,7 +178,7 @@ export function LandingPage() {
                 onClick={toggleTheme}
                 aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
                 title={isDark ? 'Light theme' : 'Dark theme'}
-                className="ui-icon-btn h-10 w-10"
+                className="ui-icon-btn h-10 w-10 border-[var(--color-nav-border)] bg-[var(--glass-btn-glass-bg)] text-[var(--glass-btn-glass-text)] hover:bg-[var(--color-btn-hover-bg)] hover:text-[var(--color-btn-hover-text)]"
               >
                 {isDark ? (
                   <Sun className="h-4 w-4" aria-hidden="true" />
@@ -187,7 +187,12 @@ export function LandingPage() {
                 )}
               </button>
               <Link to="/dashboard">
-                <Button variant="primary" size="md" iconRight={ArrowRight}>
+                <Button
+                  variant="primary"
+                  size="md"
+                  iconRight={ArrowRight}
+                  className="bg-[var(--color-cta-bg)] text-[var(--color-cta-text)] border-[var(--color-cta-bg)] hover:bg-[var(--color-cta-hover-bg)] hover:text-[var(--color-cta-hover-text)] hover:border-[var(--color-cta-hover-bg)]"
+                >
                   Open app
                 </Button>
               </Link>
@@ -195,7 +200,8 @@ export function LandingPage() {
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex flex-col gap-16 sm:gap-20">
+        <div className="app-shell pb-8 sm:pb-10 lg:pb-12 flex flex-col gap-12 sm:gap-16">
+          <main id="main-content" tabIndex={-1} className="flex flex-col gap-16 sm:gap-20">
           {/* 2. Hero */}
           <section
             aria-label="Hero"
@@ -237,7 +243,7 @@ export function LandingPage() {
 
             {/* Real UI preview built from actual ScoreRing & rubric components */}
             <motion.div {...fadeProps(0.08)} className="min-w-0">
-              <div className="rounded-[24px] border border-[var(--color-shell-border)] bg-[var(--color-card)] p-4 sm:p-5 shadow-md space-y-4">
+              <Card interactive padding="md" className="rounded-[24px] space-y-4">
                 <div className="flex items-center justify-between gap-2 border-b border-[var(--color-border)] pb-3">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
@@ -257,7 +263,7 @@ export function LandingPage() {
                   <ScoreRing
                     score={SAMPLE_ANALYSIS.score}
                     size={112}
-                    strokeWidth={10}
+                    strokeWidth={8}
                     label="Quality score"
                     sublabel="Sample estimate"
                     className="shrink-0"
@@ -278,7 +284,7 @@ export function LandingPage() {
                           </div>
                           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--chart-track)]">
                             <div
-                              className="h-full rounded-full bg-[var(--chart-stroke-primary)]"
+                              className="h-full rounded-full bg-[var(--color-progress-fill)]"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -292,7 +298,7 @@ export function LandingPage() {
                   Live preview built from real UI components using fictional sample data — not a
                   real ATS result.
                 </p>
-              </div>
+              </Card>
             </motion.div>
           </section>
 
@@ -314,7 +320,7 @@ export function LandingPage() {
               {HOW_IT_WORKS_STEPS.map(({ num, icon: Icon, title, description }) => (
                 <Card key={num} interactive padding="lg" className="flex h-full flex-col gap-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--glass-btn-glass-bg)] text-[var(--color-text)] shadow-sm">
                       <Icon className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <span className="font-mono-score text-[13px] font-semibold text-[var(--color-text-muted)]">
@@ -354,7 +360,7 @@ export function LandingPage() {
                 className="flex flex-col justify-between gap-6 md:col-span-2"
               >
                 <div className="space-y-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-current/25 bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-highlight-badge-border)] bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)]">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Available now
                   </span>
@@ -421,10 +427,10 @@ export function LandingPage() {
                 <span className="ui-tag self-start">Zero upload server</span>
               </Card>
 
-              <Card padding="lg" className="flex flex-col justify-between gap-4 bg-[var(--color-surface)]">
+              <Card interactive padding="lg" className="flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
-                  <StatusBadge variant="pending" icon={Clock}>
-                    Planned · Phase 6–7
+                  <StatusBadge variant="success" icon={CheckCircle2}>
+                    Available now
                   </StatusBadge>
                   <h3 className="text-[18px] font-semibold text-[var(--color-text)]">
                     Career Coach &amp; Job Match
@@ -434,33 +440,52 @@ export function LandingPage() {
                     matching and tailoring tips grounded in your real resume.
                   </p>
                 </div>
-                <span className="text-[11px] text-[var(--color-text-muted)]">Coming in Phases 6–7</span>
+                <div className="flex flex-wrap gap-2">
+                  <Link to="/coach">
+                    <Button variant="secondary" size="sm">
+                      Coach
+                    </Button>
+                  </Link>
+                  <Link to="/job-match">
+                    <Button variant="ghost" size="sm">
+                      Job Match
+                    </Button>
+                  </Link>
+                </div>
               </Card>
 
-              <Card padding="lg" className="flex flex-col justify-between gap-4 bg-[var(--color-surface)]">
+              <Card interactive padding="lg" className="flex flex-col justify-between gap-4">
                 <div className="space-y-2.5">
-                  <StatusBadge variant="pending" icon={Clock}>
-                    Planned · Phase 7
+                  <StatusBadge variant="success" icon={CheckCircle2}>
+                    Available now
                   </StatusBadge>
                   <h3 className="text-[18px] font-semibold text-[var(--color-text)]">
                     Resume Editor &amp; Cover Letter
                   </h3>
                   <p className="text-[13px] leading-relaxed text-[var(--color-text-muted)]">
-                    Edit sections, accept or reject fact-safe bullet rewrites, print ATS-friendly
-                    PDFs, and draft tailored cover letters locally.
+                    Edit sections, accept or reject fact-safe bullet rewrites, print plain
+                    black-on-white ATS PDFs, and draft tailored cover letters locally.
                   </p>
                 </div>
-                <span className="text-[11px] text-[var(--color-text-muted)]">Coming in Phase 7</span>
+                <div className="flex flex-wrap gap-2">
+                  <Link to="/editor">
+                    <Button variant="secondary" size="sm">
+                      Editor
+                    </Button>
+                  </Link>
+                  <Link to="/cover-letter">
+                    <Button variant="ghost" size="sm">
+                      Cover Letter
+                    </Button>
+                  </Link>
+                </div>
               </Card>
 
-              <Card
-                padding="lg"
-                className="md:col-span-2 lg:col-span-3 bg-[var(--color-surface)] space-y-4"
-              >
+              <Card padding="lg" className="md:col-span-2 lg:col-span-3 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-1">
-                    <StatusBadge variant="pending" icon={Clock}>
-                      Planned · Phases 8–9
+                    <StatusBadge variant="success" icon={CheckCircle2}>
+                      All 12 sections live
                     </StatusBadge>
                     <h3 className="text-[18px] font-semibold text-[var(--color-text)]">
                       End-to-end career workspace
@@ -474,29 +499,38 @@ export function LandingPage() {
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-[13px]">
-                  <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-4 space-y-1">
+                  <Link
+                    to="/jobs"
+                    className="rounded-[14px] border border-[var(--glass-border)] bg-[var(--color-surface)] p-4 space-y-1 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-hover)] hover:border-[var(--glass-border-hover)]"
+                  >
                     <p className="font-semibold text-[var(--color-text)]">Find Jobs</p>
                     <p className="text-[12px] leading-relaxed text-[var(--color-text-muted)]">
-                      Real public API listings (Remotive, Arbeitnow, Jobicy CORS check) with
-                      attribution and India search links.
+                      Real public API listings (Remotive, Arbeitnow, Jobicy) with attribution,
+                      6-hour cache, and India search links.
                     </p>
-                  </div>
-                  <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-4 space-y-1">
+                  </Link>
+                  <Link
+                    to="/tracker"
+                    className="rounded-[14px] border border-[var(--glass-border)] bg-[var(--color-surface)] p-4 space-y-1 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-hover)] hover:border-[var(--glass-border-hover)]"
+                  >
                     <p className="font-semibold text-[var(--color-text)]">Application Tracker</p>
                     <p className="text-[12px] leading-relaxed text-[var(--color-text-muted)]">
                       Local IndexedDB board tracking Saved, Applied, Interview, Offer, and Rejected
                       roles.
                     </p>
-                  </div>
-                  <div className="rounded-[14px] border border-[var(--color-border)] bg-[var(--color-card)] p-4 space-y-1">
+                  </Link>
+                  <Link
+                    to="/progress"
+                    className="rounded-[14px] border border-[var(--glass-border)] bg-[var(--color-surface)] p-4 space-y-1 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:bg-[var(--color-hover)] hover:border-[var(--glass-border-hover)]"
+                  >
                     <p className="font-semibold text-[var(--color-text)]">
                       Mock Interview &amp; Progress
                     </p>
                     <p className="text-[12px] leading-relaxed text-[var(--color-text-muted)]">
-                      Typed interview feedback, skill-gap roadmap, and Recharts score history across
-                      versions.
+                      STAR-scored interview practice, ordered skill-gap roadmap, and monochrome
+                      Recharts score history.
                     </p>
-                  </div>
+                  </Link>
                 </div>
               </Card>
             </div>
@@ -539,7 +573,7 @@ export function LandingPage() {
                 <ScoreRing
                   score={SAMPLE_ANALYSIS.score}
                   size={136}
-                  strokeWidth={11}
+                  strokeWidth={8}
                   label="Resume quality score"
                   sublabel="Sample estimate / 100"
                 />
@@ -549,7 +583,7 @@ export function LandingPage() {
                 <div
                   role="group"
                   aria-label="Filter sample breakdown"
-                  className="flex flex-wrap justify-center gap-1.5 pt-2 border-t border-[var(--color-border)] w-full"
+                  className="isolate flex flex-wrap justify-center gap-1 pt-2 border-t border-[var(--color-border)] w-full"
                 >
                   {DEMO_FILTERS.map((f) => {
                     const active = demoFilter === f.key;
@@ -560,13 +594,20 @@ export function LandingPage() {
                         aria-pressed={active}
                         onClick={() => setDemoFilter(f.key)}
                         className={[
-                          'rounded-full px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-[background-color,color] duration-200',
+                          'relative rounded-full px-3 py-1.5 text-[12px] font-medium cursor-pointer transition-colors duration-200',
                           active
-                            ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)]'
-                            : 'bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:bg-[var(--color-hover)]',
+                            ? 'text-[var(--color-inverse-text)]'
+                            : 'text-[var(--color-text)] hover:text-[var(--color-text)]',
                         ].join(' ')}
                       >
-                        {f.label}
+                        {active && (
+                          <motion.span
+                            layoutId="demo-filter-pill"
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                            className="absolute inset-0 z-0 rounded-full bg-[var(--color-inverse-bg)] shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10">{f.label}</span>
                       </button>
                     );
                   })}
@@ -688,7 +729,7 @@ export function LandingPage() {
                     {isOpen && (
                       <div
                         id={panelId}
-                        className="mt-3 space-y-2.5 text-[13px] leading-relaxed text-[var(--color-text-muted)]"
+                        className="glass-reading mt-3 space-y-2.5 p-4 text-[13px] leading-relaxed text-[var(--color-text)]"
                       >
                         <p>{item.answer}</p>
                         {item.link && (
@@ -696,7 +737,7 @@ export function LandingPage() {
                             href={item.link.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 font-medium text-[var(--color-text)] underline underline-offset-4 hover:opacity-75"
+                            className="inline-flex items-center gap-1.5 font-medium text-[var(--color-link)] underline underline-offset-4 hover:opacity-75"
                           >
                             <span>{item.link.label}</span>
                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -740,33 +781,37 @@ export function LandingPage() {
         </main>
 
         {/* Footer */}
-        <footer className="flex flex-col gap-4 border-t border-[var(--color-divider)] pt-6 sm:flex-row sm:items-center sm:justify-between text-[12px] text-[var(--color-text-muted)]">
+        <footer className="flex flex-col gap-4 rounded-[20px] border border-[var(--color-divider)] bg-[var(--color-footer-bg)] px-6 py-5 sm:flex-row sm:items-center sm:justify-between text-[12px] text-[var(--color-footer-muted)]">
           <div className="flex flex-wrap items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] text-xs font-semibold"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-footer-link)] text-[var(--color-footer-bg)] text-xs font-semibold"
             >
               {BRAND_INITIAL}
             </span>
-            <span className="font-semibold text-[var(--color-text)]">{BRAND_NAME}</span>
+            <span className="font-semibold text-[var(--color-footer-text)]">{BRAND_NAME}</span>
             <span>· Frontend-only · No accounts · BYOK Gemini</span>
           </div>
 
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-4">
-            <Link to="/dashboard" className="hover:text-[var(--color-text)] underline-offset-4 hover:underline">
+            <Link to="/dashboard" className="text-[var(--color-footer-link)] hover:text-[var(--color-footer-text)] underline-offset-4 hover:underline">
               Dashboard
             </Link>
-            <Link to="/resume" className="hover:text-[var(--color-text)] underline-offset-4 hover:underline">
+            <Link to="/resume" className="text-[var(--color-footer-link)] hover:text-[var(--color-footer-text)] underline-offset-4 hover:underline">
               My Resume
             </Link>
-            <Link to="/analysis" className="hover:text-[var(--color-text)] underline-offset-4 hover:underline">
+            <Link to="/analysis" className="text-[var(--color-footer-link)] hover:text-[var(--color-footer-text)] underline-offset-4 hover:underline">
               Analysis
             </Link>
-            <Link to="/settings" className="hover:text-[var(--color-text)] underline-offset-4 hover:underline">
+            <Link to="/settings" className="text-[var(--color-footer-link)] hover:text-[var(--color-footer-text)] underline-offset-4 hover:underline">
               Settings
+            </Link>
+            <Link to="/styleguide" className="text-[var(--color-footer-link)] hover:text-[var(--color-footer-text)] underline-offset-4 hover:underline">
+              Styleguide
             </Link>
           </nav>
         </footer>
+        </div>
       </div>
     </div>
   );

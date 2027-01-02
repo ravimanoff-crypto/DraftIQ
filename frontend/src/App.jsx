@@ -5,8 +5,12 @@ import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { SettingsProvider } from './context/SettingsContext';
 import { AnalysisProvider } from './context/AnalysisContext';
 import { CareerCoachProvider } from './context/CareerCoachContext';
-import { Skeleton, ToastProvider } from './components';
+import { GlassBackground, Skeleton, ToastProvider } from './components';
 import { ErrorBoundary } from './components/ErrorBoundary';
+
+const StyleguidePage = lazy(() =>
+  import('./pages/StyleguidePage').then((m) => ({ default: m.StyleguidePage }))
+);
 
 const LandingPage = lazy(() =>
   import('./pages/LandingPage').then((m) => ({ default: m.LandingPage }))
@@ -71,6 +75,7 @@ export function AppRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/styleguide" element={<StyleguidePage />} />
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/resume" element={<ResumeUploadPage />} />
         <Route path="/analysis" element={<ResultsPage />} />
@@ -100,6 +105,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
+        <GlassBackground />
         <MotionRoot>
           <SettingsProvider>
             <AnalysisProvider>

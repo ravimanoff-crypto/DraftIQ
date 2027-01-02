@@ -32,6 +32,9 @@
           if (localStorage.getItem('draftiq_high_contrast') === 'true') {
             document.documentElement.setAttribute('data-high-contrast', 'true');
           }
+          if (localStorage.getItem('draftiq_reduce_transparency') === 'true') {
+            document.documentElement.setAttribute('data-reduce-transparency', 'true');
+          }
         } catch (e) {
           // Ignore storage access errors in restricted contexts
         }

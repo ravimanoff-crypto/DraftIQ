@@ -322,7 +322,7 @@ export function ResumeEditorPage() {
                     Rewrite with AI
                   </Button>
                   {!hasApiKey && (
-                    <Link to="/settings" className="text-[12px] font-medium underline underline-offset-4">
+                    <Link to="/settings" className="text-[12px] font-medium text-[var(--color-link)] underline underline-offset-4 hover:opacity-75">
                       Add API key in Settings
                     </Link>
                   )}
@@ -338,7 +338,7 @@ export function ResumeEditorPage() {
                 )}
 
                 {suggestion && (
-                  <div className="space-y-3 rounded-[14px] border-2 border-solid border-[var(--color-border-strong)] bg-[var(--color-surface)] p-4">
+                  <div className="glass-reading space-y-3 rounded-[14px] border-2 border-solid border-[var(--color-border-strong)] p-4">
                     <div className="space-y-1 text-[12px]">
                       <p className="font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
                         Original
@@ -447,7 +447,7 @@ export function ResumeEditorPage() {
 
             <article
               aria-label="ATS-friendly resume preview"
-              className="ats-print-sheet rounded-[20px] border border-[var(--color-border)] bg-[var(--color-card)] p-6 sm:p-8 shadow-sm space-y-5 text-[var(--color-text)]"
+              className="ats-print-sheet glass-reading rounded-[20px] p-6 sm:p-8 space-y-5 text-[var(--color-text)]"
             >
               <header className="border-b border-[var(--color-border-strong)] pb-3 text-center space-y-1">
                 <h2 className="text-[22px] font-bold tracking-tight">

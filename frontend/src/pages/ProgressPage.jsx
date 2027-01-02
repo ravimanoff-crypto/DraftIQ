@@ -36,12 +36,12 @@ const SHORT_CATEGORY_LABELS = {
 };
 
 const TOOLTIP_STYLE = {
-  backgroundColor: 'var(--color-card)',
-  border: '1px solid var(--color-border-strong)',
-  borderRadius: '12px',
+  backgroundColor: 'var(--glass-reading-bg)',
+  border: '1px solid var(--glass-border)',
+  borderRadius: '14px',
   color: 'var(--color-text)',
   fontSize: '12px',
-  boxShadow: 'var(--shadow-md)',
+  boxShadow: 'var(--glass-shadow-sm)',
 };
 
 export function ProgressPage() {
@@ -182,7 +182,7 @@ export function ProgressPage() {
           <Card highlighted padding="md" className="flex flex-col justify-between gap-3">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-current/25">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-[var(--color-highlight-badge-border)]">
                   <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Active resume score</span>
                 </span>

@@ -102,14 +102,14 @@ export function CareerCoachPanel({ compact = false }) {
           </p>
         </div>
 
-        <ol className="space-y-2.5 list-decimal list-inside rounded-[14px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-[13px] text-[var(--color-text)]">
+        <ol className="glass-reading space-y-2.5 list-decimal list-inside rounded-[14px] p-4 text-[13px] text-[var(--color-text)]">
           <li>
             Create a key in{' '}
             <a
               href="https://aistudio.google.com/apikey"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 underline underline-offset-4 font-medium hover:opacity-75"
+              className="inline-flex items-center gap-1 text-[var(--color-link)] underline underline-offset-4 font-medium hover:opacity-75"
             >
               Google AI Studio
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -165,7 +165,7 @@ export function CareerCoachPanel({ compact = false }) {
               type="button"
               onClick={() => setShowContextPanel((prev) => !prev)}
               aria-expanded={showContextPanel}
-              className="text-[11px] font-medium text-[var(--color-text)] underline underline-offset-4 cursor-pointer hover:opacity-75"
+              className="text-[11px] font-medium text-[var(--color-link)] underline underline-offset-4 cursor-pointer hover:opacity-75"
             >
               {showContextPanel ? 'Hide controls' : 'Manage context'}
             </button>
@@ -219,7 +219,7 @@ export function CareerCoachPanel({ compact = false }) {
                 disabled={!hasSelectedJob}
                 onChange={setIncludeJob}
                 label="Job post"
-                description={hasSelectedJob ? 'Attached' : 'No job yet (Ph. 7)'}
+                description={hasSelectedJob ? 'Attached' : 'No job saved yet'}
               />
             </div>
           </div>
@@ -271,8 +271,8 @@ export function CareerCoachPanel({ compact = false }) {
                 className={[
                   'max-w-[90%] rounded-[16px] px-4 py-3 text-[13px]',
                   isUser
-                    ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)]'
-                    : 'border border-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)] shadow-sm',
+                    ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] shadow-sm'
+                    : 'glass-reading text-[var(--color-text)]',
                 ].join(' ')}
               >
                 {isUser ? (
@@ -312,7 +312,7 @@ export function CareerCoachPanel({ compact = false }) {
 
         {isStreaming && (
           <div className="flex flex-col items-start gap-1.5">
-            <div className="max-w-[90%] rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3 shadow-sm">
+            <div className="glass-reading max-w-[90%] rounded-[16px] px-4 py-3">
               {streamingText ? (
                 <SafeMarkdown content={streamingText} />
               ) : (

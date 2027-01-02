@@ -1,3 +1,4 @@
+export { GlassBackground } from './GlassBackground';
 export { Button } from './Button';
 export { MacToggle } from './MacToggle';
 export { Input } from './Input';

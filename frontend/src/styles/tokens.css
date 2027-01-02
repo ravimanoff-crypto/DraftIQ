@@ -1,77 +1,228 @@
-/* DraftIQ Design System Tokens — docs/SPEC.md §3 (Strictly Monochrome) */
+/* DraftIQ Design System Tokens — Original Monochrome B&W Theme + Retro Solid Buttons & Rings */
 
 :root {
   color-scheme: light;
 
-  /* Canvas & floating shell (exact spec) */
-  --color-canvas-top: #d9dadd;
-  --color-canvas-bottom: #b8c1ce;
-  --color-shell: #e5e6ea;
-  --color-shell-border: #ffffff;
+  /* Original 031643a monochrome base palette */
+  --mono-canvas-top: #d9dadd;
+  --mono-canvas-bottom: #b8c1ce;
+  --mono-shell: #e5e6ea;
+  --mono-surface: #f4f5f7;
+  --mono-card: #ffffff;
+  --mono-card-border: #efeff1;
+  --mono-text: #141416;
+  --mono-text-muted: #52525b;
+  --mono-inverse: #1c1c1e;
+  --mono-white: #ffffff;
 
-  /* Surfaces & cards */
-  --color-bg: #e5e6ea;
-  --color-surface: #f4f5f7;
-  --color-surface-elevated: #ffffff;
-  --color-card: #ffffff;
-  --color-card-border: #efeff1;
+  /* Solid retro accents (used ONLY on buttons, active nav/rail highlights, CTA, orb, and rings/bars) */
+  --retro-orange: #e85d2a;       /* Braun/Kodak retro orange (#141416 text = 5.28:1 AA) */
+  --retro-burnt: #c84b18;        /* Deeper burnt orange hover (#FFFFFF text = 4.69:1 AA) */
+  --retro-rust: #a63414;         /* Pressed deep rust (#FFFFFF text = 6.72:1 AA) */
+  --retro-amber: #e8a838;        /* Warm retro amber/mustard below orange (#141416 text = 8.84:1 AAA) */
+  --retro-gold: #f0b642;         /* Warm retro gold hover (#141416 text = 10.05:1 AAA) */
+  --retro-mustard: #d99b26;      /* Pressed mustard (#141416 text = 7.59:1 AAA) */
+  --retro-red: #c9332b;          /* Retro signal red (#FFFFFF text = 5.26:1 AA, border on #1C1C1E = 3.23:1) */
+  --retro-red-hover: #9e221d;    /* Deep crimson hover (#FFFFFF text = 7.78:1 AAA) */
+  --retro-red-text: #ffffff;
+
+  /* Core theme tokens (STRICTLY monochrome black, white & neutral grays) */
+  --theme-background: var(--mono-shell);
+  --theme-surface: var(--mono-card);
+  --theme-surface-soft: var(--mono-surface);
+  --theme-text-primary: var(--mono-text);
+  --theme-text-secondary: var(--mono-text-muted);
+  --theme-link: var(--mono-text);
+  --theme-border: #e2e3e7;
+  --theme-focus: var(--mono-inverse);
+
+  /* Page canvas (original 031643a gradient) */
+  --bg-gradient-top: var(--mono-canvas-top);
+  --bg-gradient-bottom: var(--mono-canvas-bottom);
+  --bg-shape-1: transparent;
+  --bg-shape-2: transparent;
+  --bg-shape-3: transparent;
+  --bg-shape-4: transparent;
+  --bg-grain-opacity: 0;
+
+  /* Surface layers (original 031643a solid monochrome) */
+  --glass-shell-bg: var(--mono-shell);
+  --glass-shell-blur: 0px;
+  --glass-shell-radius: 28px;
+
+  --glass-card-bg: var(--mono-card);
+  --glass-card-blur: 0px;
+  --glass-card-radius: 20px;
+
+  --glass-overlay-bg: var(--mono-card);
+  --glass-overlay-blur: 0px;
+  --glass-overlay-radius: 24px;
+
+  --glass-saturate: 100%;
+
+  /* Borders & original soft monochrome shadows */
+  --glass-border: var(--mono-card-border);
+  --glass-border-hover: #c9cbd2;
+  --glass-inset-top: transparent;
+  --glass-shadow: 0 32px 80px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --glass-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
+  --glass-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+  /* Reading surfaces & inputs (strictly monochrome) */
+  --glass-reading-bg: var(--mono-card);
+  --glass-input-bg: var(--mono-surface);
+  --glass-input-border: #dcdde2;
+
+  /* Retro solid buttons ONLY (primary = Orange, secondary = Amber/Mustard) */
+  --btn-primary-bg: var(--retro-orange);
+  --btn-primary-text: var(--mono-text);
+  --btn-primary-border: var(--retro-burnt);
+  --btn-primary-hover-bg: var(--retro-burnt);
+  --btn-primary-hover-text: var(--mono-white);
+  --btn-primary-active-bg: var(--retro-rust);
+  --btn-primary-active-text: var(--mono-white);
+
+  --btn-secondary-bg: var(--retro-amber);
+  --btn-secondary-text: var(--mono-text);
+  --btn-secondary-border: var(--retro-mustard);
+  --btn-secondary-hover-bg: var(--retro-gold);
+  --btn-secondary-hover-text: var(--mono-text);
+  --btn-secondary-active-bg: var(--retro-mustard);
+  --btn-secondary-active-text: var(--mono-text);
+
+  /* Non-button glass/surface controls stay original monochrome B&W */
+  --glass-btn-glass-bg: var(--mono-card);
+  --glass-btn-glass-text: var(--mono-text);
+  --glass-btn-glass-border: #dcdde2;
+  --glass-btn-glass-hover: #eceef2;
+  --glass-btn-glass-hover-text: var(--mono-text);
+  --glass-btn-glass-active: #dfe1e7;
+  --glass-btn-glass-active-text: var(--mono-text);
+
+  --glass-btn-primary-gloss: none;
+  --glass-btn-primary-border: var(--retro-burnt);
+  --glass-btn-primary-inset: transparent;
+  --glass-btn-primary-inset-hover: transparent;
+  --glass-btn-primary-shadow-hover: 0 6px 16px rgba(0, 0, 0, 0.14);
+  --glass-orb-inset: transparent;
+  --glass-orb-inset-hover: transparent;
+  --glass-input-inset-shadow: none;
+
+  /* Header/nav & Footer (monochrome B&W surfaces; active nav pill uses retro orange) */
+  --color-nav-bg: var(--mono-card);
+  --color-nav-text: var(--mono-text);
+  --color-nav-muted: var(--mono-text-muted);
+  --color-nav-hover: #eceef2;
+  --color-nav-active-bg: var(--retro-orange);
+  --color-nav-active-text: var(--mono-text);
+  --color-nav-border: #e2e3e7;
+
+  --color-footer-bg: var(--mono-shell);
+  --color-footer-text: var(--mono-text);
+  --color-footer-muted: var(--mono-text-muted);
+  --color-footer-link: var(--mono-text);
+
+  /* Single highlighted card per view (original #1C1C1E monochrome; CTA pill is retro orange) */
+  --color-highlight-bg: var(--mono-inverse);
+  --color-highlight-text: var(--mono-white);
+  --color-highlight-muted: #c7c7cc;
+  --color-highlight-border: var(--mono-inverse);
+  --color-highlight-inset: transparent;
+  --color-highlight-badge-bg: rgba(255, 255, 255, 0.14);
+  --color-highlight-badge-border: rgba(255, 255, 255, 0.28);
+  --color-highlight-pill-bg: var(--retro-orange);
+  --color-highlight-pill-text: var(--mono-text);
+  --color-highlight-pill-hover: var(--retro-burnt);
+  --color-highlight-pill-hover-text: var(--mono-white);
+
+  /* Retro button/CTA & error aliases */
+  --color-cta-bg: var(--retro-red);
+  --color-cta-text: var(--retro-red-text);
+  --color-cta-hover-bg: var(--retro-red-hover);
+  --color-cta-hover-text: var(--retro-red-text);
+  --color-btn-hover-bg: var(--retro-burnt);
+  --color-btn-hover-text: var(--mono-white);
+  --color-error: var(--retro-red);
+  --color-error-text: var(--retro-red-text);
+  --color-error-border: var(--retro-red);
+
+  /* Monochrome badges, chips, links, icons */
+  --color-badge-bg: #f1f2f4;
+  --color-badge-text: #3a3a3c;
+  --color-chip-bg: #f1f2f4;
+  --color-chip-text: #3a3a3c;
+  --color-link: var(--mono-text);
+  --color-icon: var(--mono-text);
+
+  /* Rings & progress bars (retro orange + burnt orange below) */
+  --color-progress-fill: var(--retro-orange);
+  --chart-stroke-primary: var(--retro-orange);
+  --chart-stroke-secondary: var(--retro-burnt);
+  --chart-accent: var(--retro-amber);
+  --chart-grid: #e2e3e7;
+  --chart-track: #e5e6ea;
+
+  /* Semantic aliases (original 031643a monochrome) */
+  --color-canvas-top: var(--mono-canvas-top);
+  --color-canvas-bottom: var(--mono-canvas-bottom);
+  --color-shell: var(--mono-shell);
+  --color-shell-border: var(--mono-white);
+  --color-bg: var(--mono-shell);
+  --color-surface: var(--mono-surface);
+  --color-surface-elevated: var(--mono-card);
+  --color-card: var(--mono-card);
+  --color-card-border: var(--mono-card-border);
   --color-tag-bg: #f1f2f4;
   --color-tag-text: #3a3a3c;
 
-  /* Single highlighted card per view (inverts in dark theme) */
-  --color-highlight-bg: #1c1c1e;
-  --color-highlight-text: #ffffff;
-  --color-highlight-muted: #c7c7cc;
-  --color-highlight-border: #1c1c1e;
-  --color-highlight-pill-bg: #ffffff;
-  --color-highlight-pill-text: #1c1c1e;
-  --color-highlight-pill-hover: #f2f2f5;
-
-  /* Text & borders (WCAG AA verified on #FFFFFF, #F4F5F7, #E5E6EA) */
-  --color-text: #141416;
-  --color-text-muted: #52525b;
+  /* Text, borders, hover & active states */
+  --color-text: var(--mono-text);
+  --color-text-muted: var(--mono-text-muted);
   --color-border: #e2e3e7;
   --color-border-muted: #b4b6be;
-  --color-border-strong: #1c1c1e;
+  --color-border-strong: var(--mono-inverse);
   --color-divider: #c9cbd2;
   --color-hover: #eceef2;
   --color-active: #dfe1e7;
 
-  /* Inverse controls (primary pill buttons, active nav, tooltips) */
-  --color-inverse-bg: #1c1c1e;
-  --color-inverse-text: #ffffff;
+  /* Inverse monochrome (logo, avatar, verified badge, tooltips — NOT buttons) */
+  --color-inverse-bg: var(--mono-inverse);
+  --color-inverse-text: var(--mono-white);
   --color-inverse-hover: #2c2c2e;
+  --color-inverse-hover-text: var(--mono-white);
   --color-inverse-active: #3a3a3c;
+  --color-inverse-active-text: var(--mono-white);
 
   /* Inputs */
-  --color-input-bg: #f4f5f7;
+  --color-input-bg: var(--mono-surface);
   --color-input-border: #dcdde2;
 
-  /* Disabled controls */
+  /* Disabled controls (neutral gray) */
   --color-disabled-bg: #eceef2;
   --color-disabled-text: #636369;
   --color-disabled-border: #d4d5da;
 
-  /* macOS-style switch tokens */
+  /* macOS-style switch tokens (monochrome B&W) */
   --color-toggle-off: #cfcfd4;
-  --color-toggle-on: #1c1c1e;
-  --color-toggle-knob-off: #ffffff;
-  --color-toggle-knob-on: #ffffff;
+  --color-toggle-on: var(--mono-inverse);
+  --color-toggle-border-on: var(--mono-inverse);
+  --color-toggle-knob-off: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+  --color-toggle-knob-on: linear-gradient(180deg, #ffffff 0%, #ffffff 100%);
+  --shadow-toggle-on: 0 1px 3px rgba(0, 0, 0, 0.25);
+  --shadow-toggle-off: inset 0 1px 2px rgba(0, 0, 0, 0.12);
 
-  /* Slider tokens */
+  /* Slider (retro orange fill/thumb on neutral track) */
   --color-slider-track: #d4d5da;
-  --color-slider-fill: #1c1c1e;
-  --color-slider-thumb: #1c1c1e;
-  --color-slider-thumb-ring: #ffffff;
+  --color-slider-fill: var(--retro-orange);
+  --color-slider-thumb: var(--retro-orange);
+  --color-slider-thumb-ring: var(--mono-white);
 
-  /* Chart monochrome scale */
-  --chart-stroke-primary: #1c1c1e;
-  --chart-stroke-secondary: #52525b;
-  --chart-grid: #e2e3e7;
-  --chart-track: #e5e6ea;
+  /* Skeleton loading */
+  --skeleton-base: #eceef2;
+  --skeleton-highlight: #ffffff;
 
-  /* Focus, backdrop & soft elevation shadows */
-  --color-focus: #1c1c1e;
+  /* Focus, modal backdrop & original shadows */
+  --color-focus: var(--mono-inverse);
   --color-backdrop: rgba(20, 20, 22, 0.44);
   --shadow-shell: 0 32px 80px rgba(0, 0, 0, 0.14), 0 8px 24px rgba(0, 0, 0, 0.06);
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -81,29 +232,154 @@
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.16);
   --shadow-knob: 0 1px 3px rgba(0, 0, 0, 0.25);
 
-  /* Geometry & typography */
+  /* Geometry & typography (unchanged) */
   --shell-max-width: 1216px;
-  --radius-shell: 28px;
-  --radius-card: 20px;
-  --radius-input: 6px;
+  --radius-shell: var(--glass-shell-radius);
+  --radius-card: var(--glass-card-radius);
+  --radius-overlay: var(--glass-overlay-radius);
+  --radius-input: 10px;
   --radius-pill: 9999px;
   --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --border-width: 1px;
-  --transition-fast: 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-modal: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 190ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-modal: 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Canvas & floating shell (exact spec) */
+  /* Core theme tokens (original 031643a dark monochrome) */
+  --theme-background: #000000;
+  --theme-surface: #1c1c1e;
+  --theme-surface-soft: #121214;
+  --theme-text-primary: #f5f5f7;
+  --theme-text-secondary: #a8a8ae;
+  --theme-link: #f5f5f7;
+  --theme-border: #2c2c30;
+  --theme-focus: #f5f5f7;
+
+  /* Page canvas (original pure black) */
+  --bg-gradient-top: #000000;
+  --bg-gradient-bottom: #000000;
+  --bg-shape-1: transparent;
+  --bg-shape-2: transparent;
+  --bg-shape-3: transparent;
+  --bg-shape-4: transparent;
+  --bg-grain-opacity: 0;
+
+  /* Surface layers */
+  --glass-shell-bg: #0e0e10;
+  --glass-card-bg: #1c1c1e;
+  --glass-overlay-bg: #1c1c1e;
+
+  /* Borders & shadows */
+  --glass-border: #2c2c30;
+  --glass-border-hover: #525258;
+  --glass-inset-top: transparent;
+  --glass-shadow: 0 32px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --glass-shadow-hover: 0 12px 30px rgba(0, 0, 0, 0.55);
+  --glass-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+
+  /* Reading surfaces & inputs */
+  --glass-reading-bg: #1c1c1e;
+  --glass-input-bg: #121214;
+  --glass-input-border: #323236;
+
+  /* Retro solid buttons ONLY (primary = Orange, secondary = Amber/Mustard) */
+  --btn-primary-bg: var(--retro-orange);
+  --btn-primary-text: var(--mono-text);
+  --btn-primary-border: var(--retro-orange);
+  --btn-primary-hover-bg: var(--retro-burnt);
+  --btn-primary-hover-text: var(--mono-white);
+  --btn-primary-active-bg: var(--retro-rust);
+  --btn-primary-active-text: var(--mono-white);
+
+  --btn-secondary-bg: var(--retro-amber);
+  --btn-secondary-text: var(--mono-text);
+  --btn-secondary-border: var(--retro-amber);
+  --btn-secondary-hover-bg: var(--retro-gold);
+  --btn-secondary-hover-text: var(--mono-text);
+  --btn-secondary-active-bg: var(--retro-mustard);
+  --btn-secondary-active-text: var(--mono-text);
+
+  /* Non-button glass/surface controls stay original monochrome B&W */
+  --glass-btn-glass-bg: #1c1c1e;
+  --glass-btn-glass-text: #f5f5f7;
+  --glass-btn-glass-border: #323236;
+  --glass-btn-glass-hover: #26262a;
+  --glass-btn-glass-hover-text: #f5f5f7;
+  --glass-btn-glass-active: #303036;
+  --glass-btn-glass-active-text: #f5f5f7;
+
+  --glass-btn-primary-gloss: none;
+  --glass-btn-primary-border: var(--retro-orange);
+  --glass-btn-primary-inset: transparent;
+  --glass-btn-primary-inset-hover: transparent;
+  --glass-btn-primary-shadow-hover: 0 8px 20px rgba(0, 0, 0, 0.5);
+  --glass-orb-inset: transparent;
+  --glass-orb-inset-hover: transparent;
+  --glass-input-inset-shadow: none;
+
+  /* Header/nav & Footer (original monochrome dark) */
+  --color-nav-bg: #151518;
+  --color-nav-text: #f5f5f7;
+  --color-nav-muted: #a8a8ae;
+  --color-nav-hover: #26262a;
+  --color-nav-active-bg: var(--retro-orange);
+  --color-nav-active-text: var(--mono-text);
+  --color-nav-border: #2c2c30;
+
+  --color-footer-bg: #0e0e10;
+  --color-footer-text: #f5f5f7;
+  --color-footer-muted: #a8a8ae;
+  --color-footer-link: #f5f5f7;
+
+  /* Highlighted card inverts to original white #FFFFFF; CTA pill is retro orange */
+  --color-highlight-bg: #ffffff;
+  --color-highlight-text: #141416;
+  --color-highlight-muted: #52525b;
+  --color-highlight-border: #ffffff;
+  --color-highlight-inset: transparent;
+  --color-highlight-badge-bg: #eceef2;
+  --color-highlight-badge-border: #c9cbd2;
+  --color-highlight-pill-bg: var(--retro-orange);
+  --color-highlight-pill-text: var(--mono-text);
+  --color-highlight-pill-hover: var(--retro-burnt);
+  --color-highlight-pill-hover-text: var(--mono-white);
+
+  /* Retro button/CTA & error aliases */
+  --color-cta-bg: var(--retro-red);
+  --color-cta-text: var(--retro-red-text);
+  --color-cta-hover-bg: var(--retro-red-hover);
+  --color-cta-hover-text: var(--retro-red-text);
+  --color-btn-hover-bg: var(--retro-burnt);
+  --color-btn-hover-text: var(--mono-white);
+  --color-error: var(--retro-red);
+  --color-error-text: var(--retro-red-text);
+  --color-error-border: var(--retro-red);
+
+  /* Monochrome badges, chips, links, icons */
+  --color-badge-bg: #2a2a2e;
+  --color-badge-text: #e5e5ea;
+  --color-chip-bg: #2a2a2e;
+  --color-chip-text: #e5e5ea;
+  --color-link: #f5f5f7;
+  --color-icon: #f5f5f7;
+
+  /* Rings & progress bars (retro orange + amber below) */
+  --color-progress-fill: var(--retro-orange);
+  --chart-stroke-primary: var(--retro-orange);
+  --chart-stroke-secondary: var(--retro-amber);
+  --chart-accent: var(--retro-burnt);
+  --chart-grid: #2c2c30;
+  --chart-track: #2c2c30;
+
+  /* Semantic aliases (original 031643a dark monochrome) */
   --color-canvas-top: #000000;
   --color-canvas-bottom: #000000;
   --color-shell: #0e0e10;
   --color-shell-border: #242428;
-
-  /* Surfaces & cards */
   --color-bg: #0e0e10;
   --color-surface: #151518;
   --color-surface-elevated: #232326;
@@ -112,16 +388,7 @@
   --color-tag-bg: #2a2a2e;
   --color-tag-text: #e5e5ea;
 
-  /* Highlighted card inverts to white in dark theme */
-  --color-highlight-bg: #ffffff;
-  --color-highlight-text: #141416;
-  --color-highlight-muted: #52525b;
-  --color-highlight-border: #ffffff;
-  --color-highlight-pill-bg: #1c1c1e;
-  --color-highlight-pill-text: #ffffff;
-  --color-highlight-pill-hover: #2c2c2e;
-
-  /* Text & borders (WCAG AA verified on #0E0E10 and #1C1C1E) */
+  /* Text, borders, hover & active states */
   --color-text: #f5f5f7;
   --color-text-muted: #a8a8ae;
   --color-border: #2c2c30;
@@ -131,11 +398,13 @@
   --color-hover: #26262a;
   --color-active: #303036;
 
-  /* Inverse controls */
+  /* Inverse monochrome (logo, avatar, verified badge — NOT buttons) */
   --color-inverse-bg: #f5f5f7;
   --color-inverse-text: #141416;
   --color-inverse-hover: #e2e2e7;
+  --color-inverse-hover-text: #141416;
   --color-inverse-active: #ceced4;
+  --color-inverse-active-text: #141416;
 
   /* Inputs */
   --color-input-bg: #121214;
@@ -146,40 +415,48 @@
   --color-disabled-text: #8c8c94;
   --color-disabled-border: #323236;
 
-  /* macOS-style switch tokens */
+  /* macOS-style switch tokens (monochrome B&W) */
   --color-toggle-off: #3a3a3e;
   --color-toggle-on: #f5f5f7;
-  --color-toggle-knob-off: #f5f5f7;
-  --color-toggle-knob-on: #141416;
+  --color-toggle-border-on: #f5f5f7;
+  --color-toggle-knob-off: linear-gradient(180deg, #f5f5f7 0%, #f5f5f7 100%);
+  --color-toggle-knob-on: linear-gradient(180deg, #141416 0%, #141416 100%);
+  --shadow-toggle-on: 0 1px 4px rgba(0, 0, 0, 0.55);
+  --shadow-toggle-off: inset 0 1px 2px rgba(0, 0, 0, 0.45);
 
-  /* Slider tokens */
+  /* Slider (retro orange fill/thumb on dark neutral track) */
   --color-slider-track: #34343a;
-  --color-slider-fill: #f5f5f7;
-  --color-slider-thumb: #f5f5f7;
+  --color-slider-fill: var(--retro-orange);
+  --color-slider-thumb: var(--retro-orange);
   --color-slider-thumb-ring: #1c1c1e;
 
-  /* Chart monochrome scale */
-  --chart-stroke-primary: #f5f5f7;
-  --chart-stroke-secondary: #a8a8ae;
-  --chart-grid: #2c2c30;
-  --chart-track: #2c2c30;
+  /* Skeleton loading */
+  --skeleton-base: #151518;
+  --skeleton-highlight: #2c2c30;
 
-  /* Focus, backdrop & soft shadows */
+  /* Focus, modal backdrop & original shadows */
   --color-focus: #f5f5f7;
   --color-backdrop: rgba(0, 0, 0, 0.72);
-  --shadow-shell: 0 32px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
-  --shadow-card-hover: 0 12px 30px rgba(0, 0, 0, 0.55);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.75);
   --shadow-knob: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
+/* Mobile keeps blur at 0px */
+@media (max-width: 767px) {
+  :root {
+    --glass-shell-blur: 0px;
+    --glass-card-blur: 0px;
+    --glass-overlay-blur: 0px;
+  }
+}
+
+/* High contrast border preference */
 [data-high-contrast="true"] {
   --border-width: 1.5px;
   --color-border: #6e7078;
   --color-card-border: #6e7078;
+  --glass-border: #6e7078;
   --color-text-muted: #2c2c2e;
   --color-divider: #6e7078;
 }
@@ -187,6 +464,7 @@
 [data-theme="dark"][data-high-contrast="true"] {
   --color-border: #8c8c94;
   --color-card-border: #8c8c94;
+  --glass-border: #8c8c94;
   --color-text-muted: #d4d4d8;
   --color-divider: #8c8c94;
 }

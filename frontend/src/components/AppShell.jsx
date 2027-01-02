@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Briefcase,
   ChevronDown,
@@ -57,7 +59,9 @@ export function AppShell({
   const { initials } = useSettings();
   const location = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 72, right: 24 });
   const moreRef = useRef(null);
+  const moreMenuRef = useRef(null);
   const mobileNavRef = useRef(null);
 
   const primaryItems = WORKSPACE_NAV_ITEMS.filter((i) => i.primary);
@@ -74,8 +78,22 @@ export function AppShell({
 
   useEffect(() => {
     if (!moreOpen) return;
+    const updatePos = () => {
+      const rect = moreRef.current?.getBoundingClientRect();
+      if (rect) {
+        setMenuPos({
+          top: rect.bottom + 10,
+          right: Math.max(12, window.innerWidth - rect.right),
+        });
+      }
+    };
+    updatePos();
     const onDocClick = (e) => {
-      if (moreRef.current && !moreRef.current.contains(e.target)) {
+      if (
+        moreRef.current &&
+        !moreRef.current.contains(e.target) &&
+        (!moreMenuRef.current || !moreMenuRef.current.contains(e.target))
+      ) {
         setMoreOpen(false);
       }
     };
@@ -84,9 +102,11 @@ export function AppShell({
     };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', updatePos);
     return () => {
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', updatePos);
     };
   }, [moreOpen]);
 
@@ -114,28 +134,36 @@ export function AppShell({
             <span className="text-[15px] font-semibold tracking-tight">{BRAND_NAME}</span>
           </Link>
 
-          {/* Center: 6 crisp primary links + accessible "More" tools dropdown */}
+          {/* Center: 6 crisp primary links with sliding active pill + portal Level 3 "More" menu */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-0.5 rounded-full bg-[var(--color-card)]/70 p-1 border border-[var(--color-card-border)] shadow-sm"
+            className="isolate hidden md:flex items-center gap-0.5 rounded-full border border-[var(--color-nav-border)] bg-[var(--color-nav-bg)] p-1 shadow-sm"
           >
-            {primaryItems.map(({ to, shortLabel, label }) => (
-              <NavLink
-                key={to}
-                to={to}
-                title={label}
-                className={({ isActive }) =>
-                  [
-                    'rounded-full px-3.5 py-1.5 text-[12.5px] whitespace-nowrap transition-[background-color,color,transform] duration-200',
+            {primaryItems.map(({ to, shortLabel, label }) => {
+              const isActive = location.pathname === to;
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  title={label}
+                  className={[
+                    'relative rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-200',
                     isActive
-                      ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] font-medium shadow-sm'
-                      : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)] font-medium',
-                  ].join(' ')
-                }
-              >
-                {shortLabel || label}
-              </NavLink>
-            ))}
+                      ? 'text-[var(--color-nav-active-text)]'
+                      : 'text-[var(--color-nav-muted)] hover:text-[var(--color-nav-text)]',
+                  ].join(' ')}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="shell-nav-pill"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0 z-0 rounded-full bg-[var(--color-nav-active-bg)] shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{shortLabel || label}</span>
+                </NavLink>
+              );
+            })}
 
             <div ref={moreRef} className="relative">
               <button
@@ -144,43 +172,24 @@ export function AppShell({
                 aria-haspopup="menu"
                 onClick={() => setMoreOpen((prev) => !prev)}
                 className={[
-                  'inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-[background-color,color] duration-200',
+                  'relative inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap cursor-pointer transition-colors duration-200',
                   isSecondaryActive
-                    ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)] shadow-sm'
-                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)]',
+                    ? 'text-[var(--color-nav-active-text)]'
+                    : 'text-[var(--color-nav-muted)] hover:text-[var(--color-nav-text)]',
                 ].join(' ')}
               >
-                <span>More</span>
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                {isSecondaryActive && (
+                  <motion.span
+                    layoutId="shell-nav-pill"
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0 z-0 rounded-full bg-[var(--color-nav-active-bg)] shadow-sm"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-1">
+                  <span>More</span>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
               </button>
-
-              {moreOpen && (
-                <div
-                  role="menu"
-                  aria-label="More workspace tools"
-                  className="absolute right-0 top-full z-50 mt-2 w-48 rounded-[16px] border border-[var(--color-border)] bg-[var(--color-card)] p-1.5 shadow-lg"
-                >
-                  {secondaryItems.map(({ to, label, icon: Icon }) => (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      role="menuitem"
-                      onClick={() => setMoreOpen(false)}
-                      className={({ isActive }) =>
-                        [
-                          'flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] font-medium transition-colors',
-                          isActive
-                            ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)]'
-                            : 'text-[var(--color-text)] hover:bg-[var(--color-hover)]',
-                        ].join(' ')
-                      }
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{label}</span>
-                    </NavLink>
-                  ))}
-                </div>
-              )}
             </div>
           </nav>
 
@@ -310,36 +319,70 @@ export function AppShell({
             {children}
           </main>
         </div>
+      </div>
 
-        {/* Bottom icon rail for tablet & mobile (<1024px) */}
-        {showRail && (
-          <nav
-            ref={mobileNavRef}
-            aria-label="Mobile navigation bar"
-            className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-card)]/95 px-2 py-1.5 shadow-lg backdrop-blur-md lg:hidden max-w-[calc(100vw-16px)] overflow-x-auto"
+      {/* Level 3 portal dropdown menu (outside shell so 40px blur samples the entire page) */}
+      {moreOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={moreMenuRef}
+            role="menu"
+            aria-label="More workspace tools"
+            style={{ top: menuPos.top, right: menuPos.right }}
+            className="glass-overlay ui-modal-enter fixed z-50 w-52 rounded-[20px] p-1.5"
           >
-            {WORKSPACE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            {secondaryItems.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
-                aria-label={label}
+                role="menuitem"
+                onClick={() => setMoreOpen(false)}
                 className={({ isActive }) =>
                   [
-                    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-200',
+                    'flex items-center gap-2.5 rounded-[12px] px-3 py-2 text-[13px] font-medium transition-colors',
                     isActive
                       ? 'bg-[var(--color-inverse-bg)] text-[var(--color-inverse-text)]'
-                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-hover)] hover:text-[var(--color-text)]',
+                      : 'text-[var(--color-text)] hover:bg-[var(--color-hover)]',
                   ].join(' ')
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
               </NavLink>
             ))}
-          </nav>
+          </div>,
+          document.body
         )}
-      </div>
 
-      {/* Floating Career Coach widget button & panel on every app page */}
+      {/* Bottom icon dock for tablet & mobile (<1024px) rendered outside shell as Level 3 glass */}
+      {showRail && (
+        <nav
+          ref={mobileNavRef}
+          aria-label="Mobile navigation bar"
+          className="no-print glass-overlay fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-0.5 rounded-full border-[var(--color-nav-border)] bg-[var(--color-nav-bg)] px-2 py-1.5 lg:hidden max-w-[calc(100vw-16px)] overflow-x-auto"
+        >
+          {WORKSPACE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              aria-label={label}
+              className={({ isActive }) =>
+                [
+                  'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-medium whitespace-nowrap transition-[background-color,color] duration-200',
+                  isActive
+                    ? 'bg-[var(--color-nav-active-bg)] text-[var(--color-nav-active-text)] shadow-sm'
+                    : 'text-[var(--color-nav-muted)] hover:bg-[var(--color-nav-hover)] hover:text-[var(--color-nav-text)]',
+                ].join(' ')
+              }
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </NavLink>
+          ))}
+        </nav>
+      )}
+
+      {/* Floating Career Coach glass orb & Level 3 panel on every app page */}
       <CareerCoachWidget />
     </div>
   );

@@ -16,7 +16,7 @@ export function EmptyState({
         className,
       ].join(' ')}
     >
-      <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[var(--color-text)]">
+      <div className="mb-3 inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--glass-border)] bg-[var(--glass-btn-glass-bg)] text-[var(--color-text)] shadow-sm">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <h3 className="text-base font-semibold text-[var(--color-text)]">{title}</h3>

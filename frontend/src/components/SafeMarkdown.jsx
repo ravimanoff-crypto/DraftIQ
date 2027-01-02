@@ -22,7 +22,7 @@ function renderInline(text, keyPrefix = 'in') {
             href={href.trim()}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline underline-offset-4 font-medium hover:opacity-75 break-words"
+            className="text-[var(--color-link)] underline underline-offset-4 font-medium hover:opacity-75 break-words"
           >
             {label}
           </a>

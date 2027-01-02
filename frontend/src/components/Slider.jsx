@@ -44,11 +44,11 @@ export function Slider({
       <div className="relative flex h-6 items-center">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 right-0 h-1 rounded-full bg-[var(--color-slider-track)]"
+          className="pointer-events-none absolute left-0 right-0 h-[3px] rounded-full bg-[var(--color-slider-track)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-0 h-1 rounded-full bg-[var(--color-slider-fill)]"
+          className="pointer-events-none absolute left-0 h-[3px] rounded-full bg-[var(--color-slider-fill)]"
           style={{ width: `${pct}%` }}
         />
         <input

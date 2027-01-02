@@ -14,7 +14,7 @@ export function ErrorState({
     <div
       role="alert"
       className={[
-        'rounded-[16px] border-2 border-solid border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-6',
+        'rounded-[16px] border-2 border-solid border-[var(--color-error-border)] bg-[var(--color-surface-elevated)] p-6',
         className,
       ].join(' ')}
     >

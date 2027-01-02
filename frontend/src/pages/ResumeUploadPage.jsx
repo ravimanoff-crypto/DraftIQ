@@ -232,7 +232,7 @@ export function ResumeUploadPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-current/25 bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-highlight-badge-border)] bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)]">
                   <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Stored locally in IndexedDB</span>
                 </span>
@@ -530,7 +530,7 @@ export function ResumeUploadPage() {
                 <pre
                   tabIndex={0}
                   aria-label="Extracted resume text preview"
-                  className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-[12px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 font-mono text-[12px] leading-relaxed text-[var(--color-text)]"
+                  className="glass-reading max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-[12px] p-4 font-mono text-[12px] leading-relaxed text-[var(--color-text)]"
                 >
                   {activeResume.text}
                 </pre>

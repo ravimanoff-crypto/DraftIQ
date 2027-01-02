@@ -186,7 +186,7 @@ export function DashboardPage() {
           <div className="flex h-full flex-col justify-between gap-4">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-pill-bg)]/15 px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-current/25">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-highlight-badge-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-highlight-text)] border border-[var(--color-highlight-badge-border)]">
                   {hasRealAnalysis ? (
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
@@ -880,7 +880,7 @@ export function DashboardPage() {
                                 </span>
                                 <Link
                                   to={hasRealAnalysis ? '/analysis' : '/analysis?sample=1'}
-                                  className="text-[12px] font-medium text-[var(--color-text)] underline underline-offset-4 hover:opacity-75"
+                                  className="text-[12px] font-medium text-[var(--color-link)] underline underline-offset-4 hover:opacity-75"
                                 >
                                   Inspect
                                 </Link>
